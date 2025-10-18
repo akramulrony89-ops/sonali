@@ -353,6 +353,10 @@
         // Use 's_' prefix for Sonali inputs
         const prefix = 's_';
         
+        // --- GLOBAL CONSTANTS (MOVED INSIDE IIFE FOR SCOPE FIX) ---
+        const MAX_DENSITY_KG_PER_M2 = 25; // Max density for layers (kg/m^2)
+        const EGG_PRODUCTION_CYCLE_DAYS = 420; // 60 weeks * 7 days
+        
         // Sonali KPIs (60-week cycle)
         const SONALI_KPIs = {
             targetAgeAt50PercentLay: 140, // days (approx 20 weeks)
@@ -619,7 +623,7 @@
             </div>
         `;
 
-        // IIFE to define functions globally before DOMContentLoaded
+        // IIFE to encapsulate data and initialization logic for stability
         (() => {
 
             function initApp() {
