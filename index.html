@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sonali Dual-Purpose Production Planner (Bangladesh)</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Inter font -->
+    <style>
+        @import url('https://fonts.fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f7;
+        }
+        /* Custom scrollbar for better look (Amber) */
+        #results-container::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        #results-container::-webkit-scrollbar-thumb {
+            background-color: #fcd34d; /* Amber-300 for Sonali */
+            border-radius: 4px;
+        }
+        #results-container::-webkit-scrollbar-track {
+            background-color: #fffbeb; /* Light amber background */
+        }
+        .card-shadow {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        /* Print Styles for clean report export */
+        @media print {
+            header, form, #download-btn-wrapper, .tab-navigation {
+                display: none !important;
+            }
+            body {
+                background-color: white !important;
+                margin: 0;
+                padding: 0;
+            }
+            .max-w-6xl {
+                max-width: 100% !important;
+            }
+            .print\:break-inside-avoid {
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <!-- Header (Sonali Branding) -->
+        <header class="text-center py-6 bg-amber-600 text-white rounded-t-xl card-shadow">
+            <h1 class="text-3xl font-extrabold tracking-tight md:text-4xl">Sonali Dual-Purpose Production Planner</h1>
+            <p class="mt-2 text-amber-100 text-sm md:text-base">Plan your Sonali flock's development (Meat/Pullet phase) and forecast egg production (60 Wk Cycle).</p>
+            <!-- Developer Name Added Here -->
+            <p class="mt-1 text-sm font-semibold text-amber-200">Developed by: MD AKRAMUL HAQUE, BCS (LIVESTOCK), DLS, BANGLADESH</p>
+        </header>
+
+        <!-- Main Content Wrapper -->
+        <div class="bg-white p-6 md:p-8 rounded-b-xl mb-8 card-shadow">
+            
+            <!-- Tab Navigation (Amber) -->
+            <div class="flex border-b border-gray-200 mb-6 tab-navigation">
+                <button id="tab-sonali" onclick="showTab('sonali')" class="px-6 py-2 text-sm font-medium border-r border-gray-200 focus:outline-none transition-colors duration-150 text-white bg-amber-600 rounded-tl-lg hover:bg-amber-700">Production Plan</button>
+                <button id="tab-feed-specs" onclick="showTab('feed-specs')" class="px-6 py-2 text-sm font-medium text-gray-700 focus:outline-none transition-colors duration-150 hover:bg-gray-100">Feed Specs</button>
+                <button id="tab-feed-mixer" onclick="showTab('feed-mixer')" class="px-6 py-2 text-sm font-medium text-gray-700 focus:outline-none transition-colors duration-150 hover:bg-gray-100">Feed Mixer</button>
+                 <button id="tab-environment" onclick="showTab('environment')" class="px-6 py-2 text-sm font-medium text-gray-700 focus:outline-none transition-colors duration-150 hover:bg-gray-100">Environment Monitor</button>
+                <button id="tab-disease-guide" onclick="showTab('disease-guide')" class="px-6 py-2 text-sm font-medium text-gray-700 focus:outline-none transition-colors duration-150 hover:bg-gray-100 rounded-tr-lg">Disease Guide</button>
+            </div>
+
+            <!-- Tab Content: Production Planner (Sonali) -->
+            <div id="sonali-tab-content" class="tab-content">
+                <form id="sonaliPlannerForm" class="grid grid-cols-1 md:grid-cols-4 gap-6 items-end">
+                    <h3 class="md:col-span-4 text-xl font-bold text-gray-700 border-b pb-2 mb-4">Sonali Flock Details (Pullet/Meat Phase)</h3>
+                    <!-- Flock Size Input -->
+                    <div class="md:col-span-1">
+                        <label for="s_numChicks" class="block text-sm font-medium text-gray-700 mb-2">Number of Day-Old Chicks (Flock Size)</label>
+                        <input type="number" id="s_numChicks" min="1" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-amber-500 focus:border-amber-500 transition duration-150" placeholder="e.g., 5000">
+                        <p id="s_chicksError" class="text-red-500 text-xs mt-1 hidden">Please enter a valid number (min 1).</p>
+                    </div>
+
+                    <!-- Received Date Input -->
+                    <div class="md:col-span-1">
+                        <label for="s_startDate" class="block text-sm font-medium text-gray-700 mb-2">Chicks Received Date (Start Date)</label>
+                        <input type="date" id="s_startDate" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-amber-500 focus:border-amber-500 transition duration-150">
+                        <p id="s_dateError" class="text-red-500 text-xs mt-1 hidden">Please select today's date or a future date.</p>
+                    </div>
+                    
+                    <!-- Target Weight Input (Changed to 10 Weeks) -->
+                    <div class="md:col-span-1">
+                        <label for="s_targetWeightGrams" class="block text-sm font-medium text-gray-700 mb-2">Target Body Weight at 10 Weeks (g)</label>
+                        <input type="number" id="s_targetWeightGrams" min="900" step="10" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-amber-500 focus:border-amber-500 transition duration-150" value="1200" placeholder="e.g., 1200 (for meat/pullet)">
+                        <p id="s_weightError" class="text-red-500 text-xs mt-1 hidden">Please enter a valid target weight (min 900g).</p>
+                    </div>
+
+                    <!-- Calculate Button (Amber) -->
+                    <button type="submit" id="s_generateBtn" class="w-full h-11 px-4 py-3 bg-amber-600 text-white font-semibold rounded-lg hover:bg-amber-700 transition duration-200 transform hover:scale-[1.01] shadow-md hover:shadow-lg flex items-center justify-center col-span-1 md:col-span-1">
+                        <span id="s_btnText">Generate Sonali Plan</span>
+                        <div id="s_btnSpinner" class="loading-spinner ml-2 hidden"></div>
+                    </button>
+                </form>
+                
+                <!-- Financial Inputs (Sonali 60 Wk) -->
+                <div class="mt-6 pt-4 border-t border-gray-200">
+                    <div class="flex items-center mb-4">
+                        <input type="checkbox" id="s_includeCosts" class="h-4 w-4 text-amber-600 focus:ring-amber-500 border-gray-300 rounded" checked>
+                        <label for="s_includeCosts" class="ml-2 block text-sm font-semibold text-gray-700">Include P&L and Cycle Analysis (60 Weeks - Egg)</label>
+                    </div>
+                    
+                    <div id="s_financialInputs" class="grid grid-cols-1 md:grid-cols-4 gap-6 transition-all duration-300 ease-in-out opacity-100 max-h-96 mt-4">
+                        
+                        <!-- Sale Price (Per Dozen) -->
+                        <div>
+                            <label for="s_salePricePerDozen" class="block text-sm font-medium text-gray-700 mb-2">Sale Price / Dozen Eggs (BDT ৳)</label>
+                            <input type="number" id="s_salePricePerDozen" min="1" step="any" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-amber-500 focus:border-amber-500 transition duration-150" placeholder="e.g., 110">
+                            <p id="s_salePriceError" class="text-red-500 text-xs mt-1 hidden">Required for analysis.</p>
+                        </div>
+
+                        <!-- DOC Cost -->
+                        <div>
+                            <label for="s_docCost" class="block text-sm font-medium text-gray-700 mb-2">Cost of DOC / Bird (BDT ৳)</label>
+                            <input type="number" id="s_docCost" min="1" step="any" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-amber-500 focus:border-amber-500 transition duration-150" placeholder="e.g., 60">
+                            <p id="s_docCostError" class="text-red-500 text-xs mt-1 hidden">Required for analysis.</p>
+                        </div>
+
+                        <!-- Non-Feed Cost -->
+                        <div>
+                            <label for="s_nonFeedCostPerBird" class="block text-sm font-medium text-gray-700 mb-2">Non-Feed Cost / Bird/Cycle (BDT ৳)</label>
+                            <input type="number" id="s_nonFeedCostPerBird" min="0" step="any" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-amber-500 focus:border-amber-500 transition duration-150" placeholder="e.g., 150 (Meds, Labor, etc.)">
+                            <p id="s_nonFeedCostError" class="text-red-500 text-xs mt-1 hidden">Required for analysis.</p>
+                        </div>
+
+                        <!-- Bag Price Input -->
+                        <div>
+                            <label for="s_costPerBagBDT" class="block text-sm font-medium text-gray-700 mb-2">Price Per 50kg Sonali Feed Bag (BDT ৳)</label>
+                            <input type="number" id="s_costPerBagBDT" min="1" step="any" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-amber-500 focus:border-amber-500 transition duration-150" placeholder="e.g., 2500">
+                            <p id="s_costPerBagError" class="text-red-500 text-xs mt-1 hidden">Required for analysis.</p>
+                        </div>
+
+                        <!-- Mortality Input (Pullet/Layer Cycle) -->
+                        <div class="md:col-span-1">
+                            <label for="s_mortalityRate" class="block text-sm font-medium text-gray-700 mb-2">Total Mortality Rate (%) - Target 60 Wk</label>
+                            <input type="number" id="s_mortalityRate" min="0" max="100" step="0.1" value="10.0" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-amber-500 focus:border-amber-500 transition duration-150" placeholder="e.g., 10.0">
+                            <p id="s_mortalityError" class="text-red-500 text-xs mt-1 hidden">Please enter a valid rate (0-100).</p>
+                        </div>
+                        
+                        <!-- EGG PER HEN HOUSED (Target) -->
+                        <div class="md:col-span-1">
+                            <label for="s_eggsPerHenHoused" class="block text-sm font-medium text-gray-700 mb-2">Target Eggs / Hen Housed (EHH - 60 Wk)</label>
+                            <input type="number" id="s_eggsPerHenHoused" min="100" max="250" step="1" value="180" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-amber-500 focus:border-amber-500 transition duration-150" placeholder="e.g., 180">
+                            <p id="s_ehhError" class="text-red-500 text-xs mt-1 hidden">Please enter a valid EHH target.</p>
+                        </div>
+
+                        <div class="md:col-span-2 flex items-center">
+                            <input type="checkbox" id="s_saveToStorage" class="h-4 w-4 text-amber-600 focus:ring-amber-500 border-gray-300 rounded" checked>
+                            <label for="s_saveToStorage" class="ml-2 block text-sm text-gray-700">Save Flock Details in Browser</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Content: Feed Formulation Specs (Updated for Sonali phases) -->
+            <div id="feed-specs-tab-content" class="tab-content hidden">
+                <h3 class="text-xl font-bold text-gray-700 border-b pb-2 mb-4">Sonali Feed Specification Targets (Bangladesh Context)</h3>
+                <div id="feed-formulation-display" class="space-y-6">
+                    <!-- Dynamic feed cards inserted here -->
+                </div>
+            </div>
+
+            <!-- Tab Content: Feed Mixer Calculator (Amber) -->
+            <div id="feed-mixer-tab-content" class="tab-content hidden">
+                <h3 class="text-xl font-bold text-gray-700 border-b pb-2 mb-4">Dynamic Sonali Feed Formulation Calculator</h3>
+                <p class="text-sm text-gray-600 mb-6">
+                    Enter the local nutritional profile and cost (BDT/kg) of your ingredients. Load a suggested mix or manually adjust percentages to achieve your targets for different phases.
+                </p>
+
+                <!-- Target and Suggested Mix Section -->
+                <div class="bg-amber-100 p-4 rounded-xl border border-amber-300 mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                    <!-- CP Target -->
+                    <div>
+                        <label for="mix-target-cp" class="block text-xs font-medium text-amber-700 mb-1">Target Crude Protein (%)</label>
+                        <input type="number" id="mix-target-cp" min="16" max="23" step="0.1" value="18.0" class="w-full px-3 py-2 border border-amber-300 rounded-lg text-sm font-semibold" oninput="calculateMix()">
+                    </div>
+                    <!-- ME Target -->
+                    <div>
+                        <label for="mix-target-me" class="block sanded-xs font-medium text-amber-700 mb-1">Target ME (kcal/kg)</label>
+                        <input type="number" id="mix-target-me" min="2600" max="3000" step="10" value="2800" class="w-full px-3 py-2 border border-amber-300 rounded-lg text-sm font-semibold" oninput="calculateMix()">
+                    </div>
+                    <!-- Hidden Ca/P Targets for calculation (populated by JS) -->
+                    <input type="hidden" id="mix-target-ca" value="1.00">
+                    <input type="hidden" id="mix-target-p" value="0.40">
+                    <!-- Phase Select -->
+                    <div>
+                       <label for="mix-phase-select" class="block sanded-xs font-medium text-amber-700 mb-1">Phase Quick-Select</label>
+                        <select id="mix-phase-select" class="w-full px-3 py-2 border border-amber-300 rounded-lg text-sm font-semibold" onchange="loadTargetPhase()">
+                            <option value="custom">Custom</option>
+                            <option value="starter">Sonali Starter (Tgt Ca: 1.00%, P: 0.45%)</option>
+                            <option value="grower">Sonali Grower (Tgt Ca: 1.00%, P: 0.40%)</option>
+                            <option value="layer">Sonali Layer/Breeder (Tgt Ca: 3.20%, P: 0.35%)</option>
+                        </select>
+                    </div>
+                    <!-- Load Mix Button -->
+                    <button type="button" onclick="loadSuggestedMix()" class="w-full px-4 py-2 bg-amber-600 text-white font-semibold rounded-lg hover:bg-amber-700 transition duration-150 shadow-md transform hover:scale-[1.01] flex items-center justify-center">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2v2m0-2h4m-4 0H8m-6 4a8 8 0 1016 0 8 8 0 00-16 0zM12 8a4 4 0 100 8 4 4 0 000-8z"></path></svg>
+                        Load Suggested Mix
+                    </button>
+                </div>
+
+                <!-- Ingredient Input Table (UPDATED: Added Ca/P columns) -->
+                <div class="overflow-x-auto rounded-xl border border-gray-200">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">Ingredient</th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">Local Cost (BDT/kg)</th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">Crude Protein (%)</th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">ME (kcal/kg)</th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">Calcium (%)</th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">Avail. P (%)</th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">Mix Percentage (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="feed-mixer-inputs" class="bg-white divide-y divide-gray-200">
+                            <!-- Rows populated dynamically here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Summary Section (UPDATED: Added Ca/P results and Recommendation Panel) -->
+                <div class="mt-8 pt-4 border-t-2 border-amber-300">
+                    <h4 class="text-lg font-bold text-gray-700 mb-3">Calculated Mix Analysis</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        
+                        <!-- Achieved Nutrients (CP/ME) -->
+                        <div class="md:col-span-2 p-4 rounded-lg border border-gray-200 bg-white shadow-inner">
+                            <div class="grid grid-cols-2 gap-4 mb-4">
+                                <div id="achieved-cp" class="p-2 border-l-4 border-blue-500">
+                                    <p class="text-sm font-medium text-gray-500">Achieved Crude Protein</p>
+                                    <p class="text-xl font-extrabold text-blue-700">0.00%</p>
+                                </div>
+                                <div id="achieved-me" class="p-2 border-l-4 border-blue-500">
+                                    <p class="text-sm font-medium text-gray-500">Achieved ME</p>
+                                    <p class="text-xl font-extrabold text-blue-700">0 kcal/kg</p>
+                                </div>
+                            </div>
+                            <!-- Achieved Minerals (Ca/P) -->
+                            <div class="grid grid-cols-2 gap-4">
+                                <div id="achieved-ca" class="p-2 border-l-4 border-amber-500">
+                                    <p class="text-sm font-medium text-gray-500">Achieved Calcium</p>
+                                    <p class="text-xl font-extrabold text-amber-700">0.00%</p>
+                                </div>
+                                <div id="achieved-p" class="p-2 border-l-4 border-amber-500">
+                                    <p class="text-sm font-medium text-gray-500">Achieved Avail. P</p>
+                                    <p class="text-xl font-extrabold text-amber-700">0.00%</p>
+                                </div>
+                            </div>
+
+                            <div id="nutrient-alert" class="mt-3 p-2 rounded-lg text-sm font-semibold hidden"></div>
+                        </div>
+
+                        <!-- Cost and Total Percent -->
+                        <div class="md:col-span-1 p-4 rounded-lg border border-gray-200 bg-white shadow-inner">
+                            <p class="text-sm font-medium text-gray-500">Total Mix Percentage:</p>
+                            <p id="total-percent-display" class="text-3xl font-extrabold text-amber-600">0.00%</p>
+                            <p class="text-sm font-medium text-gray-500 mt-2">Estimated Cost / kg:</p>
+                            <p id="total-cost-display" class="text-2xl font-extrabold text-red-600">৳ 0.00</p>
+                            <div id="percent-alert" class="mt-2 p-2 rounded-lg text-sm font-semibold hidden"></div>
+                        </div>
+
+                        <!-- Recommendation Panel (New) -->
+                        <div id="mix-recommendation-panel" class="md:col-span-4 p-4 bg-gray-50 rounded-xl border border-gray-200 hidden">
+                             <h5 class="text-lg font-bold text-gray-700 mb-3 flex items-center">
+                                 <svg class="w-5 h-5 mr-2 text-indigo-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zm-2 5a1 1 0 011-1h2a1 1 0 110 2h-2a1 1 0 01-1-1z" clip-rule="evenodd"></path></svg>
+                                 Adjustment Recommendations
+                             </h5>
+                             <ul id="mix-recommendation-list" class="space-y-2 text-sm">
+                                 <!-- Recommendations will be inserted here -->
+                             </ul>
+                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Content: Sonali Disease Guide (Re-branded) -->
+            <div id="disease-guide-tab-content" class="tab-content hidden">
+                <h3 class="text-xl font-bold text-gray-700 border-b pb-2 mb-4">Common Sonali & Dual-Purpose Diseases in Bangladesh - Guide</h3>
+                
+                <p class="text-sm text-gray-600 mb-6 p-3 bg-amber-50 rounded-lg border border-amber-200">
+                    **Note:** Sonali birds are often kept in semi-intensive systems, increasing exposure risk. Treatment protocols vary by vet and local antimicrobial resistance. Always consult a veterinarian and, ideally, perform **antimicrobial susceptibility tests** before treatment.
+                </p>
+                <div id="disease-guide-display">
+                    <!-- Disease cards inserted here -->
+                </div>
+            </div>
+
+             <!-- NEW TAB: Environmental Monitor -->
+            <div id="environment-tab-content" class="tab-content hidden">
+                <h3 class="text-xl font-bold text-gray-700 border-b pb-2 mb-4">Manual Environmental Monitor (Heat Stress Calculator)</h3>
+                
+                <form id="environmentMonitorForm" class="grid grid-cols-1 sm:grid-cols-3 gap-6 items-end mb-6">
+                    <!-- Temperature Input -->
+                    <div>
+                        <label for="env_temp" class="block text-sm font-medium text-gray-700 mb-2">House Temperature ($^\circ$C)</label>
+                        <input type="number" id="env_temp" min="15" max="40" step="0.5" value="28.0" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500 transition duration-150">
+                    </div>
+                    <!-- Humidity Input -->
+                    <div>
+                        <label for="env_humidity" class="block text-sm font-medium text-gray-700 mb-2">Relative Humidity (%)</label>
+                        <input type="number" id="env_humidity" min="20" max="100" step="1" value="70" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500 transition duration-150">
+                    </div>
+                    <!-- Calculate Button (Red theme for urgency) -->
+                    <button type="submit" id="env_calculateBtn" class="w-full h-11 px-4 py-2 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 transition duration-200 shadow-md">
+                        Calculate THI & Recommendations
+                    </button>
+                </form>
+
+                <div id="environmental-results" class="space-y-6">
+                    <div class="text-center p-8 bg-gray-50 rounded-xl text-gray-500 border border-gray-200">
+                        <p class="text-lg font-medium">Enter Temperature and Humidity above to assess the current heat stress level (THI) and receive management advice.</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Results Container -->
+        <div id="results-container" class="mt-8">
+            <!-- Results will be dynamically inserted here -->
+            <div id="initial-message" class="text-center p-12 bg-white rounded-xl text-gray-500">
+                <svg class="w-12 h-12 mx-auto mb-3 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                <p class="text-lg font-medium">Enter the flock size and target weight above to view your personalized 10-week Sonali schedule and financial forecast.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA MODELS ---
+        
+        // Use 's_' prefix for Sonali inputs
+        const prefix = 's_';
+        
+        // Sonali KPIs (60-week cycle)
+        const SONALI_KPIs = {
+            targetAgeAt50PercentLay: 140, // days (approx 20 weeks)
+            feedConsumption60Wk_kg: 35, // Total feed per bird for a 60-week cycle (approx 100g/day avg * 420 days)
+            targetPeakProduction: 0.80, // 80%
+            targetEHH: 180, // Eggs per Hen Housed (60 weeks)
+            uniformity: 75, // Percentage target
+        };
+        
+        // Feed Formulation Data (Sonali specific targets)
+        const feedFormulations = {
+            starter: {
+                label: 'Sonali Starter (Day 0-4 Weeks)',
+                crudeProtein: "21-23%",
+                metabolizableEnergy: "2900 kcal/kg",
+                targetCP: 22.0, 
+                targetME: 2900,
+                targetCa: 1.00,
+                targetP: 0.45,
+                costPerKg: 0.45,
+                keyNutrients: "High protein/energy for rapid initial growth, critical for early meat phase. Target Ca: 1.00%, Avail. P: 0.45%."
+            },
+            grower: {
+                label: 'Sonali Grower (Week 5-10)',
+                crudeProtein: "17-19%",
+                metabolizableEnergy: "2800 kcal/kg",
+                targetCP: 18.0, 
+                targetME: 2800,
+                targetCa: 1.00,
+                targetP: 0.40,
+                costPerKg: 0.40,
+                keyNutrients: "Moderate energy for skeletal development and muscle formation. Target Ca: 1.00%, Avail. P: 0.40%."
+            },
+            layer: {
+                label: 'Sonali Layer/Breeder (Week 11-60)',
+                crudeProtein: "16-18%",
+                metabolizableEnergy: "2750 kcal/kg",
+                targetCP: 17.0, 
+                targetME: 2750,
+                targetCa: 3.20,
+                targetP: 0.35,
+                costPerKg: 0.38,
+                keyNutrients: "Balanced maintenance diet, elevated Ca (3.0-3.5%) after onset of lay. Target Ca: 3.20%, Avail. P: 0.35%."
+            }
+        };
+
+        // Feed Ingredients for Mixer (Common in Bangladesh Layer context)
+        // UPDATED: Added default Ca and Avail. P values for calculation
+        const feedIngredients = [
+            { name: 'Maize (Corn)', defaultCP: 8.5, defaultME: 3300, defaultCa: 0.02, defaultAvailP: 0.08, defaultCost: 40.00, initialPercent: 50.00 },
+            { name: 'Soybean Meal (SBM)', defaultCP: 44.0, defaultME: 2250, defaultCa: 0.30, defaultAvailP: 0.15, defaultCost: 85.00, initialPercent: 25.00 },
+            { name: 'Rice Polish/Bran', defaultCP: 13.0, defaultME: 2700, defaultCa: 0.05, defaultAvailP: 0.10, defaultCost: 25.00, initialPercent: 5.00 }, 
+            { name: 'Fish Meal', defaultCP: 60.0, defaultME: 2800, defaultCa: 3.50, defaultAvailP: 1.50, defaultCost: 150.00, initialPercent: 1.00 },
+            { name: 'Mustard Oil Cake (MOC)', defaultCP: 35.0, defaultME: 2500, defaultCa: 0.40, defaultAvailP: 0.25, defaultCost: 50.00, initialPercent: 3.00 },
+            { name: 'Oil/Fat (Energy)', defaultCP: 0.0, defaultME: 7000, defaultCa: 0.00, defaultAvailP: 0.00, defaultCost: 110.00, initialPercent: 3.00 }, 
+            { name: 'Limestone (Ca Source)', defaultCP: 0.0, defaultME: 0, defaultCa: 38.00, defaultAvailP: 0.00, defaultCost: 5.00, initialPercent: 10.00 }, 
+            { name: 'Dicalcium Phosphate (DCP)', defaultCP: 0.0, defaultME: 0, defaultCa: 23.00, defaultAvailP: 18.00, defaultCost: 60.00, initialPercent: 1.00 },
+            { name: 'Salt', defaultCP: 0.0, defaultME: 0, defaultCa: 0.00, defaultAvailP: 0.00, defaultCost: 15.00, initialPercent: 0.30 },
+            { name: 'Vitamin Premix', defaultCP: 0.0, defaultME: 0, defaultCa: 0.00, defaultAvailP: 0.00, defaultCost: 300.00, initialPercent: 0.20 }, 
+            { name: 'Mineral Premix', defaultCP: 0.0, defaultME: 0, defaultCa: 0.00, defaultAvailP: 0.00, defaultCost: 250.00, initialPercent: 0.10 },
+            { name: 'Lysine', defaultCP: 0.0, defaultME: 0, defaultCa: 0.00, defaultAvailP: 0.00, defaultCost: 600.00, initialPercent: 0.20 }, 
+            { name: 'Methionine', defaultCP: 0.0, defaultME: 0, defaultCa: 0.00, defaultAvailP: 0.00, defaultCost: 800.00, initialPercent: 0.10 }, 
+            { name: 'Toxin Binder/Enzyme', defaultCP: 0.0, defaultME: 0, defaultCa: 0.00, defaultAvailP: 0.00, defaultCost: 200.00, initialPercent: 1.10 }
+        ];
+
+        // Suggested Mixes Data (Fixed percentages for quick loading - Sonali specific)
+        const SUGGESTED_MIXES = {
+            starter: {
+                targetCP: 22.0, targetME: 2900, targetCa: 1.00, targetP: 0.45,
+                'Maize(Corn)': 58.00, 'SoybeanMeal(SBM)': 28.00, 'RicePolish/Bran': 3.00, 'FishMeal': 5.00,
+                'MustardOilCake(MOC)': 0.00, 'Oil/Fat(Energy)': 1.50, 'Limestone(CaSource)': 1.20,
+                'DicalciumPhosphate(DCP)': 1.00, 'Salt': 0.30, 'VitaminPremix': 0.20,
+                'MineralPremix': 0.10, 'Lysine': 0.50, 'Methionine': 0.20, 'ToxinBinder/Enzyme': 1.00
+            },
+            grower: {
+                targetCP: 18.0, targetME: 2800, targetCa: 1.00, targetP: 0.40,
+                'Maize(Corn)': 60.00, 'SoybeanMeal(SBM)': 18.00, 'RicePolish/Bran': 10.00, 'FishMeal': 2.00,
+                'MustardOilCake(MOC)': 5.00, 'Oil/Fat(Energy)': 1.00, 'Limestone(CaSource)': 1.50,
+                'DicalciumPhosphate(DCP)': 1.00, 'Salt': 0.30, 'VitaminPremix': 0.20,
+                'MineralPremix': 0.10, 'Lysine': 0.30, 'Methionine': 0.10, 'ToxinBinder/Enzyme': 1.50
+            },
+            layer: {
+                targetCP: 17.0, targetME: 2750, targetCa: 3.20, targetP: 0.35,
+                'Maize(Corn)': 55.00, 'SoybeanMeal(SBM)': 15.00, 'RicePolish/Bran': 5.00, 'FishMeal': 2.00,
+                'MustardOilCake(MOC)': 5.00, 'Oil/Fat(Energy)': 2.50, 'Limestone(CaSource)': 10.00, // HIGH CALCIUM
+                'DicalciumPhosphate(DCP)': 1.00, 'Salt': 0.40, 'VitaminPremix': 0.20,
+                'MineralPremix': 0.10, 'Lysine': 0.20, 'Methionine': 0.10, 'ToxinBinder/Enzyme': 3.50
+            }
+        };
+
+        // Sonali Production Schedule (Pullet/Meat Phase 0-10 Weeks)
+        // UPDATED: Fill in all missing weeks (3, 5, 6, 8, 9) and added specific supplement brands/generic advice.
+        const SONALI_SCHEDULE_WEEKS = [
+            {
+                week: 1, days: '1 - 7', daysOffset: 6, targetWeight_g: 75, avgDailyFeedPerBird_g: 15, cumFeedPerBird_kg: 0.105, feedType: 'Sonali Starter Crumble (22% CP)',
+                tasks: [
+                    { day: 1, type: 'Management', desc: 'Brooding setup: **Floor Temp 32°C (90°F)**. Check crop fill (95% at 24h). Provide **24 hours continuous light** for the first 2-3 days.' },
+                    { day: 1, type: 'Health', desc: '**Electrolytes** and Multivitamins in water for 3 days to counter stress. (e.g., **Renata\'s Renalyte / ACI\'s Elec-Vite**)' },
+                    { day: 5, type: 'Vaccination', desc: 'ND/IB (New Castle/Infectious Bronchitis) vaccination via spray or eye drop.' }
+                ],
+                vaxNotes: 'ND/IB first dose. Monitor closely for **Pullorum** and **Colibacillosis** signs. Use intermittent lighting (22 hrs) to encourage activity.',
+                threats: ['Starve-outs', 'Dehydration', 'Pullorum Disease', 'Colibacillosis'],
+            },
+            {
+                week: 2, days: '8 - 14', daysOffset: 13, targetWeight_g: 170, avgDailyFeedPerBird_g: 25, cumFeedPerBird_kg: 0.280, 
+                feedType: 'Sonali Starter Crumble (22% CP)',
+                tasks: [
+                    { day: 8, type: 'Management', desc: 'Reduce light to 20-22 hours. Lower brooder temp to 30°C (86°F). Ensure adequate space and ventilation.' },
+                    { day: 12, type: 'Health', desc: 'Prophylactic **Acidifier** or **Anti-coccidial** (Amprolium/Sulfa) in water for 2-3 days. (e.g., **Techno\'s Sul-T** or **Renata\'s Rena pH**).' },
+                    { day: 14, type: 'Vaccination', desc: 'IBD (Gumboro) Intermediate strain via drinking water.' }
+                ],
+                vaxNotes: 'IBD vaccination timing is critical. Coccidiosis risk increases significantly.',
+                threats: ['Coccidiosis (Eimeria spp.)', 'IBD', 'Ammonia/Respiratory irritation'],
+            },
+            // NEW WEEK 3 ENTRY
+            {
+                week: 3, days: '15 - 21', daysOffset: 20, targetWeight_g: 300, avgDailyFeedPerBird_g: 35, cumFeedPerBird_kg: 0.525, 
+                feedType: 'Sonali Starter Crumble (22% CP)',
+                tasks: [
+                    { day: 18, type: 'Management', desc: 'Lower Temp to 28°C (82°F). Reduce light to 17 hours. Aim for early 75% uniformity.' },
+                    { day: 21, type: 'Health', desc: '**Liver Tonic** (post-vaccination) for 3 days. (e.g., **Renata\'s Renaliv / ACI\'s Liveta**). Check for early signs of Marek\'s/IBD.' },
+                ],
+                vaxNotes: 'No major vax this week. Focus is on growth and uniformity before the peak IBD/Coccidia window.',
+                threats: ['Coccidiosis (initial clinical signs)', 'Early Marek\'s Disease'],
+            },
+            {
+                week: 4, days: '22 - 28', daysOffset: 27, targetWeight_g: 450, avgDailyFeedPerBird_g: 50, cumFeedPerBird_kg: 1.000, 
+                feedType: 'Starter to Grower Transition',
+                tasks: [
+                    { day: 22, type: 'Management', desc: 'Lower Temp to 24°C (75°F). Finalize house expansion. **Aim for >75% uniformity.**' },
+                    { day: 26, type: 'Vaccination', desc: 'ND/IB Booster via drinking water. Liver Tonic/Kidney Flush recommended post-vaccination.' },
+                    { day: 28, type: 'Management', desc: 'Transition to **Sonali Grower** Feed.' }
+                ],
+                vaxNotes: 'Routine IBD/ND/IB vax. Coccidiosis and IBD peak risk age. Focus on supportive care.',
+                threats: ['Coccidiosis (Eimeria spp.)', 'Colibacillosis', 'Infectious Bursal Disease (IBD)'],
+            },
+            // NEW WEEK 5 ENTRY
+            {
+                week: 5, days: '29 - 35', daysOffset: 34, targetWeight_g: 600, avgDailyFeedPerBird_g: 60, cumFeedPerBird_kg: 1.450, 
+                feedType: 'Sonali Grower (18% CP)',
+                tasks: [
+                    { day: 30, type: 'Management', desc: 'Lower Temp to 22°C (72°F). Reduce light to 13 hours. Ensure proper feeder space.' },
+                    { day: 33, type: 'Health', desc: '**Vitamin E + Selenium** for 3 days to boost immunity before high-risk period. (e.g., **Renata\'s Renadex-W**).' },
+                ],
+                vaxNotes: 'Full switch to Grower feed. Focus on frame size and continued uniformity.',
+                threats: ['Feather Pecking/Cannibalism', 'Respiratory Distress'],
+            },
+            // NEW WEEK 6 ENTRY
+            {
+                week: 6, days: '36 - 42', daysOffset: 41, targetWeight_g: 750, avgDailyFeedPerBird_g: 70, cumFeedPerBird_kg: 2.000, 
+                feedType: 'Sonali Grower (18% CP)',
+                tasks: [
+                    { day: 38, type: 'Management', desc: 'Maintain temperature 20°C (68°F). Reduce light to 11 hours. Introduce grit or grain supplement.' },
+                    { day: 42, type: 'Vaccination', desc: 'Fowl Pox vaccination (Wing Stab).' },
+                ],
+                vaxNotes: 'Fowl Pox Vax. Frame size development is critical now. Check wing stab "take" in 7-10 days.',
+                threats: ['Fowl Pox', 'Internal Parasites', 'Marek\'s Disease'],
+            },
+            {
+                week: 7, days: '43 - 49', daysOffset: 48, targetWeight_g: 850, avgDailyFeedPerBird_g: 75, cumFeedPerBird_kg: 2.525, // Corrected cumulative feed: 2.000 + (7 days * 75g) = 2.525
+                feedType: 'Sonali Grower (18% CP)',
+                tasks: [
+                    { day: 45, type: 'Management', desc: 'Maintain temperature 20°C (68°F). Reduce light to 10 hours. Check wing stab "take".' },
+                    { day: 49, type: 'Health', desc: 'Administer water **acidifier** for gut integrity (3 days). (e.g., **Renata\'s Rena pH**).' }
+                ],
+                vaxNotes: 'No routine vax. Focus on high uniformity and weight tracking. Start water restriction if necessary for growth control.',
+                threats: ['Swollen Head Syndrome', 'Infectious Coryza (IC)'],
+            },
+            // NEW WEEK 8 ENTRY
+            {
+                week: 8, days: '50 - 56', daysOffset: 55, targetWeight_g: 1000, avgDailyFeedPerBird_g: 80, cumFeedPerBird_kg: 3.085, // Corrected cumulative feed: 2.525 + (7 days * 80g) = 3.085
+                feedType: 'Sonali Grower (18% CP)',
+                tasks: [
+                    { day: 50, type: 'Management', desc: 'Stabilize light at 9 hours (minimum day length for confinement). Increase air movement/ventilation.' },
+                    { day: 56, type: 'Vaccination', desc: 'Fowl Typhoid (FT) via SC/IM injection.' },
+                ],
+                vaxNotes: 'Fowl Typhoid Vax. High risk of **Mycoplasmosis**. Lighting is now stable at the minimum 9 hours.',
+                threats: ['Mycoplasmosis (M. gallisepticum)', 'Marek\'s Disease (Classic form)'],
+            },
+            // NEW WEEK 9 ENTRY
+            {
+                week: 9, days: '57 - 63', daysOffset: 62, targetWeight_g: 1100, avgDailyFeedPerBird_g: 85, cumFeedPerBird_kg: 3.680, // Corrected cumulative feed: 3.085 + (7 days * 85g) = 3.680
+                feedType: 'Sonali Grower (18% CP)',
+                tasks: [
+                    { day: 58, type: 'Management', desc: 'Maintain uniformity focus. Adjust feed by $\\pm 5\%$ weekly based on target weight deviation.' },
+                    { day: 62, type: 'Health', desc: 'Final check for respiratory/gut issues before meat sale/lay preparation. Consider **Toxin Binder** for 3 days. (e.g., **Renata\'s Mycotox Plus**)' },
+                ],
+                vaxNotes: 'No routine vax. Keep light stable at 9 hours. Crucial time for uniformity leading up to sale/selection.',
+                threats: ['External Parasites', 'Fowl Typhoid (Continued risk)'],
+            },
+            {
+                week: 10, days: '64 - 70', daysOffset: 69, targetWeight_g: 1200, avgDailyFeedPerBird_g: 90, cumFeedPerBird_kg: 4.310, // Corrected cumulative feed: 3.680 + (7 days * 90g) = 4.310
+                feedType: 'Meat Finish / Lay Prep',
+                tasks: [
+                    { day: 65, type: 'Management', desc: '**Decision Point:** Final weights for meat sale (around 9-10 weeks). For pullets, maintain 8-9 hours of light to delay lay.' },
+                    { day: 69, type: 'Vaccination', desc: 'Fowl Typhoid vaccination.' },
+                    { day: 70, type: 'Health', desc: 'Perform **Deworming** (e.g., Albendazole) to mitigate losses, common in semi-intensive systems. (e.g., **ACI\'s Albenda**).' }
+                ],
+                vaxNotes: 'Fowl Typhoid vax. Monitor for **Marek\'s Disease** and **Lymphoid Leukosis**. Prepare for potential onset of lay around 20 weeks.',
+                threats: ['Fowl Typhoid', 'Ascites (if restricted too aggressively)', 'Worm Infestations'],
+            },
+        ];
+
+        // Layer Disease Guide Data (Adapted for Sonali)
+        // UPDATED: Added Bangladeshi brand examples and specified product names.
+        const LAYER_DISEASE_GUIDE = [
+            { name: 'Newcastle Disease (ND)', age: 'All ages (Young most susceptible)', signs: 'Sneezing, gasping, whitish/yellowish-green watery diarrhea, dullness, tremors, torticollis, paralysis, drop in egg production.', lesions: 'Pinpoint haemorrhages on proventricular glands, haemorrhagic caecal tonsils, button-like haemorrhagic ulcers in intestine.', treatment: [
+                {type: 'Etiologic', generic: 'No specific treatment recommended.'}, 
+                {type: 'Supportive', generic: 'Electrolyte, Immuno-stimulant, strict Biosecurity/Vaccination. **(e.g., Renata\'s Renalyte / ACI\'s Elec-Vite / Techno\'s Electrolyte-V)**'}
+            ] },
+            { name: 'Infectious Bursal Disease (IBD/Gumboro)', age: '3-6 weeks old chickens', signs: 'Diarrhea, sometimes blood-tinged droppings, drowsiness, depression.', lesions: 'Haemorrhages in thigh & pectoral muscles, swollen & haemorrhagic bursa of Fabricius, bursal atrophy at later stage.', treatment: [
+                {type: 'Etiologic', generic: 'No specific treatment recommended.'}, 
+                {type: 'Secondary Infection', generic: 'Antimicrobials (Levofloxacin / Danofloxacin / Enrofloxacin). **(e.g., Renata\'s Enrocin / Techno\'s Enrovet-S / ACI\'s Liveta)**'}, 
+                {type: 'Supportive', generic: 'Electrolyte, Vitamin C/K, Nephrotonic, Immuno-stimulant. **(e.g., Renata\'s Rena-C / ACI\'s Vitasol Super)**'}
+            ] },
+            { name: 'Infectious Coryza (IC)', age: 'All ages (severe in older birds)', signs: 'Seromucoid nasal/ocular discharges, swollen face/sinuses/wattles, labored breathing & rales.', lesions: 'Catarrhal/fibrino-purulent exudates in nasal passages/sinuses, conjunctivitis.', treatment: [
+                {type: 'Antimicrobial', generic: 'Potentiated Sulfa / Tiamulin / Enrofloxacin. **(e.g., Renata\'s Sultrik / Techno\'s Sul-T / Advent Pharma\'s S-Trim Vet)**'}, 
+                {type: 'Respiratory Support', generic: 'Mucolytic drug (Bromhexine @ 0.5 mg/kg bwt), Essential oils/Respiratory stimulant. **(e.g., Renata\'s Hexiren / Advent Pharma\'s Broncho-L)**'}
+            ] },
+            { name: 'Mycoplasmosis (M. gallisepticum)', age: 'Older than 4-5 weeks', signs: 'Nasal discharge, coughing, sneezing, rales, ocular discharge, cheesy exudates in sinuses.', lesions: 'Thickened & opaque air sacs, mucoid or caseous exudates in air sacs/trachea.', treatment: [
+                {type: 'Antimycoplasmal', generic: 'Tylosin / Tiamulin / Tilmicosin. **(e.g., Renata\'s Mycostop / Techno\'s Tiamuvet / ACI\'s Tilmycin)**'}, 
+                {type: 'Secondary Infection', generic: 'Antimicrobials (Oxytetracycline / Enrofloxacin).'}, 
+                {type: 'Supportive', generic: 'Mucolytic drugs, Essential oils/Respiratory stimulant.'}
+            ] },
+            { name: 'Egg Drop Syndrome \'76 (EDS)', age: 'Laying hens', signs: 'Sudden drop-in egg production (35-40%), thin-shelled/shell-less/depigmented eggs.', lesions: 'Atrophied oviducts, uterine edema, exudates in lumen of shell glands.', treatment: [
+                {type: 'Etiologic', generic: 'No specific treatment recommended.'}, 
+                {type: 'Supportive', generic: 'Multivitamins & minerals (especially Se, Ca, Vitamin D & E), Citric acid. **(e.g., Renata\'s Rena Cal P Liquid / ACI\'s Cal-P-Lex)**'}
+            ] },
+            { name: 'Fowl Typhoid (FT)', age: 'Adult birds (>12 weeks)', signs: 'Watery to mucoid greenish/yellowish diarrhoea, ruffled feathers, drooping wings, drowsiness.', lesions: 'Liver enlarged/friable/bile-stained/bronze-colored, ova misshapen/cystic/deformed, nodules on heart.', treatment: [
+                {type: 'Antimicrobial', generic: 'Potentiated sulfonamide / Florfenicol / Gentamicin. **(e.g., Renata\'s Sultrik / Techno\'s Florvet / ACI\'s Gen-Amine)**'}, 
+                {type: 'Supportive', generic: 'Electrolytes, Liver tonic, Immuno-stimulant. **(e.g., Renata\'s Renaliv Liquid / Techno\'s Vit-A-Zyme)**'}
+            ] },
+            { name: 'Coccidiosis (Eimeria spp.)', age: '3-18 weeks', signs: 'Bloody diarrhea, soiled vent, pale comb/wattles, depression, anemia.', lesions: 'Distended caeca with clotted blood (E. tenella), ballooned intestine.', treatment: [
+                {type: 'Anticoccidial', generic: 'Amprolium / Sulfaquinoxaline / Toltrazuril. **(e.g., Renata\'s Renazuril / ACI\'s Coxistat)**'}, 
+                {type: 'Secondary Infection', generic: 'Antimicrobials (Lincomycin+Sulfa drug/Tylosin/Doxycycline+Neomycin). **(e.g., Renata\'s Doxivet / Techno\'s Lincomix-T)**'}, 
+                {type: 'Supportive', generic: 'Electrolyte, Vitamin A & K, Hematinic.'}
+            ] },
+        ];
+        
+        // World-Class Poultry Management Pillars derived from global/PDF context
+        const WORLD_CLASS_PILLARS_HTML = `
+            <div class="bg-amber-100 p-5 rounded-xl border-2 border-amber-300 shadow-lg mb-6">
+                <h4 class="text-xl font-extrabold text-amber-700 mb-3 flex items-center">
+                    <svg class="w-6 h-6 mr-2 text-amber-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v2.855l1.621-1.08a1 1 0 011.379.998l-.053 5.378 2.502-1.668a1 1 0 011.379.998l-.053 5.378 1.488-.992a1 1 0 011.38.998v4.062a1 1 0 01-1.38.998l-1.488-.992-.053 5.378a1 1 0 01-1.379.998l-2.502-1.668-.053 5.378a1 1 0 01-1.379.998V18.5a.5.5 0 00-1 0v.5a.5.5 0 01-1 0v-.5a.5.5 0 00-1 0v.5a.5.5 0 01-1 0v-.5a.5.5 0 00-1 0v.5a.5.5 0 01-1 0v-4.062a1 1 0 011.38-.998l1.488.992.053-5.378a1 1 0 01-1.379-.998l-2.502 1.668.053-5.378a1 1 0 01-1.379-.998L11.3 1.046z" clip-rule="evenodd"></path></svg>
+                    World-Class Sonali Management Pillars
+                </h4
+                ><div class="space-y-3 text-gray-700 text-sm">
+                    <p class="font-bold text-base text-amber-800">1. Prevention is Paramount (Semi-Intensive Focus):</p>
+                    <ul class="list-disc list-inside ml-4 space-y-1">
+                        <li>**Biosecurity:** Maintain impeccable site biosecurity, especially controlling access, to reduce pathogen introduction due to the higher risk from scavenging/semi-intensive systems.</li>
+                        <li>**Strategic Vaccination:** Ensure a robust, localized vaccination schedule (as planned in the Production tab) tailored to endemic diseases (ND, IBD, Fowl Typhoid).</li>
+                    </ul>
+                    <p class="font-bold text-base text-amber-800">2. Proactive Gut Health & Deworming:</p>
+                    <ul class="list-disc list-inside ml-4 space-y-1">
+                        <li>**Gut Modulators:** Routinely apply bio-friendly feed additives like **Probiotics, Prebiotics, and Acidifiers** to safeguard healthy gut flora, preventing enteric diseases.</li>
+                        <li>**Deworming:** Implement regular deworming schedules (typically 6-8 weeks and then every 6-8 weeks in lay) as Sonali birds in Bangladesh often face high parasitic burdens.</li>
+                    </ul>
+                    <p class="font-bold text-base text-amber-800">3. Precision Treatment and Antibiotic Stewardship:</p>
+                    <ul class="list-disc list-inside ml-4 space-y-1">
+                        <li>**Antimicrobial Susceptibility Testing (AST):** For bacterial diseases, the choice of antibiotics *must* be based on **AST results** to ensure efficacy and combat antimicrobial resistance.</li>
+                        <li>**Supportive Care:** For viral diseases (ND, IBD), treatment focuses solely on **supportive care** (Electrolytes, Vitamins C/K, Nephrotonics) and treating secondary bacterial infections.</li>
+                    </ul>
+                </div>
+            </div>
+        `;
+
+        // IIFE to define functions globally before DOMContentLoaded
+        (() => {
+
+            function initApp() {
+                // Sonali Initialization
+                const s_savedData = localStorage.getItem('sonaliPlannerData');
+                if (s_savedData) {
+                    const data = JSON.parse(s_savedData);
+                    document.getElementById(`${prefix}numChicks`).value = data.numChicks || '';
+                    document.getElementById(`${prefix}startDate`).value = data.startDate || '';
+                    document.getElementById(`${prefix}targetWeightGrams`).value = data.targetWeightGrams || 1200; 
+                    document.getElementById(`${prefix}includeCosts`).checked = data.includeCosts ?? true; // Default to checked
+                    document.getElementById(`${prefix}salePricePerDozen`).value = data.salePricePerDozen || '';
+                    document.getElementById(`${prefix}docCost`).value = data.docCost || '';
+                    document.getElementById(`${prefix}nonFeedCostPerBird`).value = data.nonFeedCostPerBird || '';
+                    document.getElementById(`${prefix}costPerBagBDT`).value = data.costPerBagBDT || '';
+                    document.getElementById(`${prefix}mortalityRate`).value = data.mortalityRate || 10.0; // Sonali specific
+                    document.getElementById(`${prefix}eggsPerHenHoused`).value = data.eggsPerHenHoused || 180; // Sonali specific
+                } else {
+                    document.getElementById(`${prefix}targetWeightGrams`).value = 1200; 
+                    document.getElementById(`${prefix}mortalityRate`).value = 10.0;
+                    document.getElementById(`${prefix}eggsPerHenHoused`).value = 180;
+                }
+                
+                // Global initialization
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById(`${prefix}startDate`).setAttribute('min', today);
+
+                // Event Listeners
+                document.getElementById(`${prefix}includeCosts`).addEventListener('change', toggleFinancialInputs);
+                
+                document.getElementById('sonaliPlannerForm').addEventListener('submit', function(event) {
+                    event.preventDefault();
+                    generateSonaliSchedule();
+                });
+                
+                // New Event Listener for Environment Monitor
+                document.getElementById('environmentMonitorForm').addEventListener('submit', function(event) {
+                    event.preventDefault();
+                    getEnvironmentRecommendations();
+                });
+
+
+                // Initial mixer setup and rendering
+                setupFeedMixer();
+                
+                // Initial view
+                toggleFinancialInputs();
+                showTab('sonali'); // Ensure the sonali tab is shown on load
+            }
+
+            document.addEventListener('DOMContentLoaded', initApp);
+
+            // Exported functions for onclick attributes
+            window.printReport = printReport;
+            window.showTab = showTab;
+            window.calculateMix = calculateMix;
+            window.loadTargetPhase = loadTargetPhase; 
+            window.loadSuggestedMix = loadSuggestedMix;
+            window.getEnvironmentRecommendations = getEnvironmentRecommendations;
+
+            // --- TAB SWITCHING LOGIC ---
+            function showTab(tabName) {
+                // Hide all tab contents
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.add('hidden');
+                });
+
+                // Deactivate all buttons
+                document.querySelectorAll('.tab-navigation > button').forEach(button => {
+                    button.classList.remove('bg-amber-600', 'text-white', 'hover:bg-amber-700');
+                    button.classList.add('bg-white', 'text-gray-700', 'hover:bg-gray-100');
+                });
+                
+                // Show the selected tab content
+                const selectedContent = document.getElementById(`${tabName}-tab-content`);
+                if (selectedContent) {
+                    selectedContent.classList.remove('hidden');
+                }
+
+                // Activate the selected button
+                const selectedButton = document.getElementById(`tab-${tabName}`);
+                if (selectedButton) {
+                    selectedButton.classList.remove('bg-white', 'text-gray-700', 'hover:bg-gray-100');
+                    selectedButton.classList.add('bg-amber-600', 'text-white', 'hover:bg-amber-700');
+                }
+                
+                // Handle tab-specific rendering/messages
+                const resultsContainer = document.getElementById('results-container');
+                if (tabName !== 'sonali') {
+                    resultsContainer.innerHTML = '';
+                    const initialMessage = document.createElement('div');
+                    initialMessage.id = 'initial-message';
+                    initialMessage.className = 'text-center p-12 bg-white rounded-xl text-gray-500';
+                    initialMessage.innerHTML = `
+                        <svg class="w-12 h-12 mx-auto mb-3 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                        <p class="text-lg font-medium">View detailed specifications for your Sonali feed and health guide here.</p>
+                    `;
+                    resultsContainer.appendChild(initialMessage);
+                    
+                    if (tabName === 'feed-specs') {
+                        renderFeedFormulations();
+                    }
+                    if (tabName === 'feed-mixer') {
+                        setupFeedMixer(); 
+                        calculateMix();
+                    }
+                    if (tabName === 'disease-guide') {
+                        renderDiseaseGuide();
+                    }
+                    if (tabName === 'environment') {
+                        // Clear results when switching to this tab
+                        document.getElementById('environmental-results').innerHTML = `<div class="text-center p-8 bg-gray-50 rounded-xl text-gray-500 border border-gray-200"><p class="text-lg font-medium">Enter Temperature and Humidity above to assess the current heat stress level (THI) and receive management advice.</p></div>`;
+                    }
+                } else {
+                    // When switching back to Sonali, re-render the last plan if data exists
+                    const s_savedData = localStorage.getItem('sonaliPlannerData');
+                    if (s_savedData) {
+                        const data = JSON.parse(s_savedData);
+                        if (data.numChicks && data.startDate && data.targetWeightGrams) {
+                            generateSonaliSchedule();
+                        }
+                    }
+                }
+            }
+            
+            // --- ENVIRONMENTAL MONITOR LOGIC (NEW) ---
+            function getEnvironmentRecommendations() {
+                const tempC = parseFloat(document.getElementById('env_temp').value);
+                const rh = parseFloat(document.getElementById('env_humidity').value);
+                const resultsDiv = document.getElementById('environmental-results');
+                
+                if (isNaN(tempC) || isNaN(rh) || tempC < 15 || tempC > 40 || rh < 20 || rh > 100) {
+                    resultsDiv.innerHTML = `<div class="p-4 bg-red-100 rounded-lg border border-red-400 text-red-800 font-semibold">
+                                                <p>Error: Please enter valid values for Temperature (15-40°C) and Humidity (20-100%).</p>
+                                            </div>`;
+                    return;
+                }
+
+                // THI Calculation (Standard for Poultry)
+                // THI = (1.8 * T + 32) - (0.55 - 0.0055 * RH) * (1.8 * T - 26)
+
+                const thi = (1.8 * tempC + 32) - (0.55 - 0.0055 * rh) * (1.8 * tempC - 26);
+                
+                let stressLevel = '';
+                let bgColor = '';
+                let recommendations = [];
+                
+                if (tempC < 25 || thi < 75) {
+                    // Cold Stress (THI < 75)
+                    stressLevel = 'Low Stress / Cold Risk';
+                    bgColor = 'bg-blue-100 border-blue-400 text-blue-800';
+                    recommendations = [
+                        { type: 'Immediate Action', desc: 'Increase house temperature to $\\mathbf{25^{\\circ}C}$ (for adult layers). Check and reduce drafts. Consider extra brooding heat for young birds.' },
+                        { type: 'Air Quality', desc: 'Reduce ventilation rate to conserve heat, ensuring minimum fresh air exchange to manage ammonia.' },
+                        { type: 'Nutrition', desc: 'Slightly increase feed energy density to compensate for maintenance energy loss.' },
+                        { type: 'Supplement', desc: 'Administer **Vitamin A, D, E** to support immunity. (e.g., **ACI\'s Vitasol Super**)' }
+                    ];
+                } else if (thi <= 78) {
+                    // Comfort Zone (25C is thermoneutral)
+                    stressLevel = 'Comfort Zone';
+                    bgColor = 'bg-green-100 border-green-400 text-green-800';
+                    recommendations = [
+                        { type: 'Immediate Action', desc: 'Maintain current ventilation and temperature. Flock is in the thermoneutral zone.' },
+                        { type: 'Water', desc: 'Ensure unrestricted access to cool, clean water. Clean drinkers daily.' },
+                        { type: 'Management', desc: 'Monitor litter quality to keep it dry and friable (RH $<70\%$ ideal).' }
+                    ];
+                } else if (thi <= 82) {
+                    // Alert Zone (Mild Heat Stress)
+                    stressLevel = 'Alert Zone (Mild Heat Stress)';
+                    bgColor = 'bg-yellow-100 border-yellow-400 text-yellow-800';
+                    recommendations = [
+                        { type: 'Immediate Action', desc: 'Increase air speed over birds immediately (fans, tunnel ventilation). Avoid disturbing birds.' },
+                        { type: 'Water Strategy', desc: 'Provide cool water ($10-15^{\\circ}C$). Flush water lines to reduce biofilm and water temperature.' },
+                        { type: 'Feeding', desc: 'Shift $1/3$ of the daily feed ration to the cooler hours (early morning/late evening).' },
+                        { type: 'Supplement', desc: 'Add **Vitamin C** (Ascorbic Acid) and **Electrolytes** to drinking water ($1 \\text{g/L}$). **(e.g., Renata\'s Rena-C / Techno\'s Electrolyte-V)**.' }
+                    ];
+                } else if (thi <= 86) {
+                    // Danger Zone (Severe Heat Stress)
+                    stressLevel = 'Danger Zone (Severe Heat Stress)';
+                    bgColor = 'bg-red-100 border-red-400 text-red-800';
+                    recommendations = [
+                        { type: 'Immediate Action', desc: 'Activate ALL cooling systems (foggers, sprinklers, high-speed fans). Wet roof/surroundings. Reduce light intensity.' },
+                        { type: 'Water Strategy', desc: 'Administer **Electrolytes** (Sodium, Potassium) and **Sodium Bicarbonate** ($1 \\text{g/L}$) in the drinking water to restore acid-base balance. **(e.g., Renata\'s Renalyte / ACI\'s Vita-Stress)**.' },
+                        { type: 'Feeding', desc: 'Withhold feeding during the hottest part of the day (10:00 AM - 4:00 PM). Focus on night feeding.' },
+                        { type: 'Supplement', desc: 'Provide high doses of **Vitamin C** and **Vitamin K** to minimize stress and prevent heat-related hemorrhage.' }
+                    ];
+                } else {
+                    // Critical Zone (High Mortality Risk)
+                    stressLevel = 'Critical Zone (High Mortality Risk)';
+                    bgColor = 'bg-purple-100 border-purple-400 text-purple-800';
+                    recommendations = [
+                        { type: 'Immediate Action', desc: 'Follow Danger Zone protocol. Remove dead birds quickly. Ensure constant, high-velocity air movement. **Sprinkle water on birds\' heads/comb intermittently.**' },
+                        { type: 'Water Strategy', desc: 'Ensure water temperature is below $20^{\\circ}C$ at all times. Use **Electrolytes** constantly. **(e.g., Techno\'s Electrolyte-V)**' },
+                        { type: 'Feeding', desc: 'Feed heavily restricted. Only provide feed during the absolute coolest window (midnight to 4:00 AM).' },
+                        { type: 'Supplement', desc: 'Continue **Electrolytes** and **Vitamin C**. Consider a **Liver Tonic** (Hepatoprotectant) in the evening feed/water to support liver function. **(e.g., Renata\'s Renaliv Liquid)**.' }
+                    ];
+                }
+
+                const recommendationsHTML = recommendations.map(rec => `
+                    <li class="p-3 rounded-lg border border-gray-200 bg-white shadow-sm print:break-inside-avoid">
+                        <span class="font-bold text-amber-700">${rec.type}:</span> ${rec.desc}
+                    </li>
+                `).join('');
+
+
+                resultsDiv.innerHTML = `
+                    <div class="p-5 rounded-xl ${bgColor} shadow-xl border-2">
+                        <h4 class="text-2xl font-extrabold mb-2">Heat Stress Status: ${stressLevel}</h4>
+                        <p class="text-lg font-bold mb-3">Calculated THI: ${thi.toFixed(1)} (House Temp: ${tempC.toFixed(1)}$^\circ$C, RH: ${rh.toFixed(0)}%)</p>
+                    </div>
+                    
+                    <h4 class="text-xl font-bold text-gray-700 border-b pb-2 mb-4 mt-6">Recommended Management & Supportive Medication (Bangladesh)</h4>
+                    <ul class="space-y-3">
+                        ${recommendationsHTML}
+                    </ul>
+                `;
+            }
+
+            function renderFeedFormulations() {
+                const container = document.getElementById('feed-formulation-display');
+                container.innerHTML = Object.keys(feedFormulations).map(key => {
+                    const data = feedFormulations[key];
+                    
+                    return `
+                        <div class="bg-gray-50 p-5 rounded-xl border border-gray-200">
+                            <h4 class="text-xl font-bold text-amber-700 mb-3">${data.label}</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                <div class="p-3 bg-white rounded border border-gray-100">
+                                    <p class="text-sm font-medium text-gray-500">Crude Protein</p>
+                                    <p class="text-lg font-semibold text-gray-800">${data.crudeProtein}</p>
+                                </div>
+                                <div class="p-3 bg-white rounded border border-gray-100">
+                                    <p class="text-sm font-medium text-gray-500">Metabolizable Energy</p>
+                                    <p class="text-lg font-semibold text-gray-800">${data.metabolizableEnergy}</p>
+                                </div>
+                                <div class="p-3 bg-white rounded border border-gray-100 md:col-span-2">
+                                    <p class="text-sm font-medium text-gray-700">Key Nutritional Focus</p>
+                                    <p class="text-base text-gray-600">${data.keyNutrients}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            
+            function renderDiseaseGuide() {
+                const container = document.getElementById('disease-guide-display');
+                
+                // 1. Add the new World-Class Management Pillars section
+                let html = WORLD_CLASS_PILLARS_HTML; 
+
+                // 2. Add the specific disease cards
+                html += LAYER_DISEASE_GUIDE.map(disease => {
+                    return `
+                        <div class="bg-white p-5 rounded-xl mb-6 border border-amber-200 shadow-md">
+                            <h4 class="text-xl font-bold text-amber-700 mb-3 flex items-center">
+                                <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                ${disease.name} <span class="ml-4 text-sm font-normal text-gray-500 bg-gray-100 px-3 py-1 rounded-full">Age: ${disease.age}</span>
+                            </h4>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 border-t pt-4">
+                                <!-- Signs & Symptoms -->
+                                <div class="p-3 bg-amber-50 rounded-lg border border-amber-100">
+                                    <p class="text-sm font-semibold text-amber-600 mb-1">Clinical Signs</p>
+                                    <p class="text-sm text-gray-700">${disease.signs}</p>
+                                </div>
+                                
+                                <!-- Post Mortem Lesions -->
+                                <div class="p-3 bg-amber-50 rounded-lg border border-amber-100">
+                                    <p class="text-sm font-semibold text-amber-600 mb-1">Post Mortem Lesions</p>
+                                    <p class="text-sm text-gray-700">${disease.lesions}</p>
+                                </div>
+                                
+                                <!-- Treatment -->
+                                <div class="p-3 bg-amber-50 rounded-lg border border-amber-100 md:col-span-1">
+                                    <p class="text-sm font-semibold text-amber-600 mb-1">Treatment Guideline</p>
+                                    <ul class="text-xs text-gray-700 space-y-2">
+                                        ${disease.treatment.map(t => `
+                                            <li class="border-l-2 pl-2 ${t.type === 'Etiologic' ? 'border-gray-500' : (t.type === 'Antimicrobial' || t.type === 'Antimycoplasmal' ? 'border-red-500' : 'border-blue-500')}">
+                                                <span class="font-bold">${t.type}:</span> ${t.generic}
+                                            </li>
+                                        `).join('')}
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                
+                container.innerHTML = html;
+            }
+            
+            // --- FEED MIXER LOGIC (Adapted for Sonali) ---
+            
+            function getIngredientData() {
+                const data = [];
+                let isValid = true;
+                document.querySelectorAll('.ingredient-row').forEach(row => {
+                    const id = row.dataset.id;
+                    const percentInput = document.getElementById(`percent-${id}`);
+                    const cpInput = document.getElementById(`cp-${id}`);
+                    const meInput = document.getElementById(`me-${id}`);
+                    const caInput = document.getElementById(`ca-${id}`); // NEW
+                    const pInput = document.getElementById(`p-${id}`); // NEW
+                    const costInput = document.getElementById(`cost-${id}`);
+
+                    const percent = parseFloat(percentInput.value) / 100 || 0;
+                    const cp = parseFloat(cpInput.value) || 0;
+                    const me = parseFloat(meInput.value) || 0;
+                    const ca = parseFloat(caInput ? caInput.value : 0) || 0; // Read Ca value or default
+                    const p = parseFloat(pInput ? pInput.value : 0) || 0; // Read P value or default
+                    const cost = parseFloat(costInput.value) || 0;
+                    const name = row.querySelector('.ingredient-name').textContent;
+                    
+                    if (isNaN(percent) || isNaN(cp) || isNaN(me) || isNaN(cost) || (caInput && isNaN(ca)) || (pInput && isNaN(p))) {
+                        isValid = false;
+                    }
+                    
+                    data.push({
+                        id: id,
+                        name: name,
+                        percent: percent, // as decimal (0 to 1)
+                        cp: cp,
+                        me: me,
+                        ca: ca, // NEW
+                        p: p, // NEW
+                        cost: cost
+                    });
+                });
+                return { data, isValid };
+            }
+
+            function setupFeedMixer() {
+                const container = document.getElementById('feed-mixer-inputs');
+                let html = '';
+                
+                feedIngredients.forEach((ing, index) => {
+                    const cleanName = ing.name.replace(/[^a-zA-Z0-9]/g, '');
+                    const isFlexible = ing.name.includes('Maize') || ing.name.includes('Soybean Meal') || ing.name.includes('Limestone');
+
+                    html += `
+                        <tr class="ingredient-row" data-id="${cleanName}">
+                            <td class="px-3 py-2 whitespace-nowrap text-sm font-medium text-gray-900 ingredient-name">${ing.name}</td>
+                            <td class="px-3 py-1 whitespace-nowrap">
+                                <input type="number" id="cost-${cleanName}" data-key="cost" min="0" step="any" value="${ing.defaultCost.toFixed(2)}" class="input-cost w-full px-2 py-1 border rounded text-sm" oninput="calculateMix()">
+                            </td>
+                            <td class="px-3 py-1 whitespace-nowrap">
+                                <input type="number" id="cp-${cleanName}" data-key="cp" min="0" max="100" step="0.1" value="${ing.defaultCP.toFixed(2)}" class="input-cp w-full px-2 py-1 border rounded text-sm" oninput="calculateMix()">
+                            </td>
+                            <td class="px-3 py-1 whitespace-nowrap">
+                                <input type="number" id="me-${cleanName}" data-key="me" min="0" step="10" value="${ing.defaultME.toFixed(0)}" class="input-me w-full px-2 py-1 border rounded text-sm" oninput="calculateMix()">
+                            </td>
+                             <td class="px-3 py-1 whitespace-nowrap">
+                                <input type="number" id="ca-${cleanName}" data-key="ca" min="0" max="40" step="0.01" value="${ing.defaultCa.toFixed(2)}" class="input-ca w-full px-2 py-1 border rounded text-sm" oninput="calculateMix()">
+                            </td>
+                            <td class="px-3 py-1 whitespace-nowrap">
+                                <input type="number" id="p-${cleanName}" data-key="p" min="0" max="20" step="0.01" value="${ing.defaultAvailP.toFixed(2)}" class="input-p w-full px-2 py-1 border rounded text-sm" oninput="calculateMix()">
+                            </td>
+                            <td class="px-3 py-1 whitespace-nowrap">
+                                <input type="number" id="percent-${cleanName}" data-key="percent" min="0" max="100" step="0.01" value="${ing.initialPercent.toFixed(2)}" 
+                                class="input-percent w-full px-2 py-1 border rounded text-sm font-semibold ${isFlexible ? 'text-amber-700' : 'text-gray-700'}" 
+                                oninput="calculateMix()"
+                                >
+                            </td>
+                        </tr>
+                    `;
+                });
+                container.innerHTML = html;
+            }
+            
+            function loadTargetPhase() {
+                const select = document.getElementById('mix-phase-select');
+                const phaseKey = select.value;
+
+                if (phaseKey === 'custom') return;
+
+                const data = feedFormulations[phaseKey];
+                
+                // Set nutrient targets
+                document.getElementById('mix-target-cp').value = data.targetCP.toFixed(1);
+                document.getElementById('mix-target-me').value = data.targetME.toFixed(0);
+
+                // Set Ca and P targets in a hidden row (for access by calculateMix)
+                document.getElementById('mix-target-ca').value = data.targetCa.toFixed(2); 
+                document.getElementById('mix-target-p').value = data.targetP.toFixed(2);
+
+                calculateMix();
+            }
+
+            function loadSuggestedMix() {
+                const select = document.getElementById('mix-phase-select');
+                const phaseKey = select.value;
+
+                if (phaseKey === 'custom') {
+                    // Use a custom modal instead of alert
+                    document.getElementById('results-container').innerHTML = `
+                        <div class="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50">
+                            <div class="bg-white p-6 rounded-lg shadow-xl max-w-sm">
+                                <h4 class="text-lg font-bold text-amber-700 mb-4">Mixer Alert</h4>
+                                <p class="text-gray-600">Please select a production phase (Starter, Grower, or Layer) before loading a suggested mix.</p>
+                                <button onclick="document.getElementById('results-container').innerHTML = ''" class="mt-4 px-4 py-2 bg-amber-600 text-white rounded hover:bg-amber-700">OK</button>
+                            </div>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                const mix = SUGGESTED_MIXES[phaseKey];
+                
+                // 1. Update targets 
+                document.getElementById('mix-target-cp').value = mix.targetCP.toFixed(1);
+                document.getElementById('mix-target-me').value = mix.targetME.toFixed(0);
+                document.getElementById('mix-target-ca').value = feedFormulations[phaseKey].targetCa.toFixed(2); // Set Ca target
+                document.getElementById('mix-target-p').value = feedFormulations[phaseKey].targetP.toFixed(2); // Set P target
+
+
+                // 2. Update ingredient percentages
+                document.querySelectorAll('.ingredient-row').forEach(row => {
+                    const id = row.dataset.id;
+                    const name = row.querySelector('.ingredient-name').textContent;
+                    
+                    const mixKey = name.replace(/[^a-zA-Z0-9]/g, '');
+
+                    if (mix.hasOwnProperty(mixKey)) {
+                        document.getElementById(`percent-${id}`).value = mix[mixKey].toFixed(2);
+                    }
+                });
+
+                // 3. Recalculate
+                calculateMix();
+            }
+            
+            function calculateMix() {
+                const { data, isValid } = getIngredientData();
+
+                let totalPercent = 0;
+                let totalCP = 0;
+                let totalME = 0;
+                let totalCa = 0; // NEW
+                let totalP = 0; // NEW
+                let totalCost = 0;
+                
+                // Get Targets
+                const targetCP = parseFloat(document.getElementById('mix-target-cp').value) || 0;
+                const targetME = parseFloat(document.getElementById('mix-target-me').value) || 0;
+                // Read Ca and P targets from hidden inputs
+                const targetCa = parseFloat(document.getElementById('mix-target-ca').value) || 0;
+                const targetP = parseFloat(document.getElementById('mix-target-p').value) || 0;
+                
+                if (!isValid) return;
+
+                data.forEach(i => {
+                    totalPercent += i.percent * 100;
+                    totalCP += i.cp * i.percent;
+                    totalME += i.me * i.percent;
+                    totalCa += i.ca * i.percent; // Calculate Achieved Ca
+                    totalP += i.p * i.percent; // Calculate Achieved Avail. P
+                    totalCost += i.cost * i.percent;
+                });
+
+                const cpTolerance = 0.5;
+                const meTolerance = 50;
+                const caTolerance = 0.2; // Tolerance for Ca 
+                const pTolerance = 0.05; // Tolerance for P
+
+                // --- 1. Percentage Check ---
+                const percentDisplay = document.getElementById('total-percent-display');
+                const percentAlertBox = document.getElementById('percent-alert');
+                
+                percentDisplay.textContent = `${totalPercent.toFixed(2)}%`;
+                document.getElementById('total-cost-display').textContent = `৳ ${totalCost.toFixed(2)}`;
+                
+                percentAlertBox.classList.remove('hidden', 'bg-red-100', 'text-red-800', 'bg-yellow-100', 'text-yellow-800', 'bg-green-100', 'text-green-800');
+                
+                if (totalPercent > 99.99 && totalPercent < 100.01) {
+                    percentDisplay.classList.remove('text-red-600', 'text-yellow-600');
+                    percentDisplay.classList.add('text-green-600');
+                    percentAlertBox.textContent = 'Success! Batch total is 100%.';
+                    percentAlertBox.classList.add('bg-green-100', 'text-green-800');
+                    percentAlertBox.classList.remove('hidden');
+                } else if (totalPercent > 100) {
+                    percentDisplay.classList.remove('text-green-600', 'text-yellow-600');
+                    percentDisplay.classList.add('text-red-600');
+                    percentAlertBox.textContent = `OVER BY ${(totalPercent - 100).toFixed(2)}%! Please adjust percentages.`;
+                    percentAlertBox.classList.add('bg-red-100', 'text-red-800');
+                    percentAlertBox.classList.remove('hidden');
+                } else {
+                    percentDisplay.classList.remove('text-red-600', 'text-yellow-600');
+                    percentDisplay.classList.add('text-yellow-600');
+                    percentAlertBox.textContent = `UNDER BY ${(100 - totalPercent).toFixed(2)}%. Please add more ingredients.`;
+                    percentAlertBox.classList.add('bg-yellow-100', 'text-yellow-800');
+                    percentAlertBox.classList.remove('hidden');
+                }
+
+                // --- 2. Nutrient Check and Recommendation Logic (UPDATED) ---
+                
+                document.getElementById('achieved-cp').querySelector('p:last-child').textContent = `${totalCP.toFixed(2)}%`;
+                document.getElementById('achieved-me').querySelector('p:last-child').textContent = `${totalME.toFixed(0)} kcal/kg`;
+                document.getElementById('achieved-ca').querySelector('p:last-child').textContent = `${totalCa.toFixed(2)}%`; // NEW
+                document.getElementById('achieved-p').querySelector('p:last-child').textContent = `${totalP.toFixed(2)}%`; // NEW
+
+
+                const nutrientAlertBox = document.getElementById('nutrient-alert');
+                const recommendationPanel = document.getElementById('mix-recommendation-panel');
+                const recommendationList = document.getElementById('mix-recommendation-list');
+
+                nutrientAlertBox.classList.add('hidden');
+                recommendationPanel.classList.add('hidden');
+                nutrientAlertBox.classList.remove('bg-red-100', 'text-red-800', 'bg-green-100', 'text-green-800');
+
+                let nutrientAlerts = [];
+                let adjustmentAdvice = [];
+                let isOptimal = true;
+                
+                // 1. Check CP
+                if (Math.abs(totalCP - targetCP) > cpTolerance) {
+                    isOptimal = false;
+                    const diff = totalCP - targetCP;
+                    // If target Ca is high (Layer phase), a low CP can be masked by high Limestone, so prioritize high protein sources.
+                    const proteinIngredients = (targetCa > 2.0 && diff < 0) ? ['Soybean Meal (SBM)', 'Fish Meal', 'Lysine'] : ['Soybean Meal (SBM)', 'Fish Meal', 'Mustard Oil Cake (MOC)'];
+                    
+                    nutrientAlerts.push(`CP (${totalCP.toFixed(2)}%) is **${diff < 0 ? 'low' : 'high'}** (Tgt: ${targetCP.toFixed(1)}%).`);
+                    if (diff < 0) { // Low CP
+                        adjustmentAdvice.push({ type: 'Low', nutrient: 'Crude Protein', action: 'Increase', ingredients: proteinIngredients });
+                    } else { // High CP
+                        adjustmentAdvice.push({ type: 'High', nutrient: 'Crude Protein', action: 'Decrease', ingredients: ['Maize (Corn)', 'Rice Polish/Bran'] });
+                    }
+                }
+                
+                // 2. Check ME
+                if (Math.abs(totalME - targetME) > meTolerance) {
+                    isOptimal = false;
+                    const diff = totalME - targetME;
+                    nutrientAlerts.push(`ME (${totalME.toFixed(0)} kcal/kg) is **${diff < 0 ? 'low' : 'high'}** (Tgt: ${targetME.toFixed(0)} kcal/kg).`);
+                    if (diff < 0) { // Low ME
+                        adjustmentAdvice.push({ type: 'Low', nutrient: 'Metabolizable Energy', action: 'Increase', ingredients: ['Oil/Fat (Energy)', 'Maize (Corn)'] });
+                    } else { // High ME
+                        adjustmentAdvice.push({ type: 'High', nutrient: 'Metabolizable Energy', action: 'Decrease', ingredients: ['Rice Polish/Bran', 'Soybean Meal (SBM)'] });
+                    }
+                }
+
+                // 3. Check Ca
+                if (Math.abs(totalCa - targetCa) > caTolerance) {
+                    isOptimal = false;
+                    const diff = totalCa - targetCa;
+                    nutrientAlerts.push(`Ca (${totalCa.toFixed(2)}%) is **${diff < 0 ? 'low' : 'high'}** (Tgt: ${targetCa.toFixed(2)}%).`);
+                    if (diff < 0) { // Low Ca
+                         adjustmentAdvice.push({ type: 'Low', nutrient: 'Calcium', action: 'Increase', ingredients: ['Limestone (Ca Source)', 'Dicalcium Phosphate (DCP)'] });
+                    } else { // High Ca
+                        adjustmentAdvice.push({ type: 'High', nutrient: 'Calcium', action: 'Decrease', ingredients: ['Limestone (Ca Source)'] });
+                    }
+                }
+
+                // 4. Check Avail. P
+                if (Math.abs(totalP - targetP) > pTolerance) {
+                    isOptimal = false;
+                    const diff = totalP - targetP;
+                    nutrientAlerts.push(`Avail. P (${totalP.toFixed(2)}%) is **${diff < 0 ? 'low' : 'high'}** (Tgt: ${targetP.toFixed(2)}%).`);
+                    if (diff < 0) { // Low P
+                         adjustmentAdvice.push({ type: 'Low', nutrient: 'Available Phosphorus', action: 'Increase', ingredients: ['Dicalcium Phosphate (DCP)', 'Fish Meal'] });
+                    } else { // High P
+                        adjustmentAdvice.push({ type: 'High', nutrient: 'Available Phosphorus', action: 'Decrease', ingredients: ['Dicalcium Phosphate (DCP)'] });
+                    }
+                }
+
+                // --- RENDERING RESULTS ---
+                
+                if (nutrientAlerts.length > 0) {
+                    nutrientAlertBox.innerHTML = `**WARNING:** ${nutrientAlerts.join(' ')}`;
+                    nutrientAlertBox.classList.remove('hidden');
+                    nutrientAlertBox.classList.add('bg-red-100', 'text-red-800');
+                    recommendationPanel.classList.remove('hidden');
+
+                    recommendationList.innerHTML = adjustmentAdvice.map(advice => {
+                        const icon = advice.action === 'Increase' ? 
+                            '<svg class="w-4 h-4 text-green-500 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3.293 9.707a1 1 0 010-1.414l6-6a1 1 0 011.414 0l6 6a1 1 0 01-1.414 1.414L11 5.414V17a1 1 0 11-2 0V5.414l-4.293 4.293a1 1 0 01-1.414 0z" clip-rule="evenodd"></path></svg>' :
+                            '<svg class="w-4 h-4 text-red-500 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 10.293a1 1 0 010 1.414l-6 6a1 1 0 01-1.414 0l-6-6a1 1 0 111.414-1.414L9 14.586V3a1 1 0 112 0v11.586l4.293-4.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>';
+                        
+                        return `
+                            <li class="flex items-start p-2 border border-gray-100 rounded-md">
+                                ${icon}
+                                <div class="flex-1">
+                                    <span class="font-bold text-amber-700">${advice.nutrient} is ${advice.type}.</span> 
+                                    To balance, consider **${advice.action}** the percentage of: ${advice.ingredients.join(', ')}.
+                                </div>
+                            </li>
+                        `;
+                    }).join('');
+
+                } else if (totalPercent > 99.99 && totalPercent < 100.01) {
+                    // Success state
+                    nutrientAlertBox.textContent = `Nutrient targets achieved! Cost is ৳ ${totalCost.toFixed(2)}/kg. (Tgt Ca: ${targetCa.toFixed(2)}%, Tgt P: ${targetP.toFixed(2)}%)`;
+                    nutrientAlertBox.classList.remove('hidden');
+                    nutrientAlertBox.classList.add('bg-green-100', 'text-green-800');
+                    recommendationPanel.classList.add('hidden');
+                    
+                } else {
+                    // Total percentage error, but nutrients look okay relative to targets
+                    recommendationPanel.classList.add('hidden');
+                    // Nutrient alert box status already handled by % check logic
+                }
+            }
+
+
+            function toggleFinancialInputs() {
+                const includeCosts = document.getElementById(`${prefix}includeCosts`).checked;
+                const financialInputs = document.getElementById(`${prefix}financialInputs`);
+                
+                const requiredFields = ['salePricePerDozen', 'docCost', 'nonFeedCostPerBird', 'costPerBagBDT', 'eggsPerHenHoused'];
+
+                if (includeCosts) {
+                    financialInputs.classList.remove('opacity-0', 'max-h-0');
+                    financialInputs.classList.add('opacity-100', 'max-h-96', 'mt-4'); 
+                    requiredFields.forEach(id => document.getElementById(`${prefix}${id}`).required = true);
+                } else {
+                    financialInputs.classList.remove('opacity-100', 'max-h-96', 'mt-4');
+                    financialInputs.classList.add('opacity-0', 'max-h-0');
+                    requiredFields.forEach(id => document.getElementById(`${prefix}${id}`).required = false);
+                }
+            }
+
+            function printReport() {
+                window.print();
+            }
+
+            // --- SONALI LOGIC ---
+
+            function generateSonaliSchedule() {
+                // Collect inputs and validate... 
+                const numChicks = parseInt(document.getElementById(`${prefix}numChicks`).value);
+                const startDateStr = document.getElementById(`${prefix}startDate`).value;
+                const targetWeightGrams = parseFloat(document.getElementById(`${prefix}targetWeightGrams`).value);
+                const includeCosts = document.getElementById(`${prefix}includeCosts`).checked;
+                
+                // Financial inputs
+                const salePricePerDozen = parseFloat(document.getElementById(`${prefix}salePricePerDozen`).value);
+                const docCost = parseFloat(document.getElementById(`${prefix}docCost`).value);
+                const nonFeedCostPerBird = parseFloat(document.getElementById(`${prefix}nonFeedCostPerBird`).value);
+                const costPerBagBDT = parseFloat(document.getElementById(`${prefix}costPerBagBDT`).value);
+                const mortalityRateInput = parseFloat(document.getElementById(`${prefix}mortalityRate`).value) || 10.0; 
+                const eggsPerHenHoused = parseInt(document.getElementById(`${prefix}eggsPerHenHoused`).value) || 180; 
+
+                const startDate = new Date(startDateStr);
+                const isValid = validateInputs(startDate);
+
+                if (!isValid) return;
+
+                // Show loading state
+                toggleLoading(true, 'Generate Sonali Plan');
+                document.getElementById('initial-message')?.remove();
+                
+                // Save data to localStorage 
+                if (document.getElementById(`${prefix}saveToStorage`).checked) {
+                    localStorage.setItem('sonaliPlannerData', JSON.stringify({
+                        numChicks, startDate: startDateStr, targetWeightGrams, includeCosts, salePricePerDozen, 
+                        docCost, nonFeedCostPerBird, costPerBagBDT, mortalityRate: mortalityRateInput, eggsPerHenHoused
+                    }));
+                }
+                
+                setTimeout(() => {
+                    // Core Production Calculations
+                    const totalFeedPerBird_60Wk_kg = SONALI_KPIs.feedConsumption60Wk_kg; 
+                    const totalFeedFlock_kg = totalFeedPerBird_60Wk_kg * numChicks;
+                    const totalFeedFlock_tons = totalFeedFlock_kg / 1000;
+                    
+                    const survivalRate = 1 - (mortalityRateInput / 100);
+                    const survivngBirds = numChicks * survivalRate;
+                    
+                    // --- Area Calculations ---
+                    const finalBirdWeightKg = (targetWeightGrams / 1000) * 1.5; // Assuming final weight is ~1.5x target at 10W
+                    const totalFinalFlockWeightKg = survivngBirds * finalBirdWeightKg;
+                    const requiredFinalAreaM2 = totalFinalFlockWeightKg / MAX_DENSITY_KG_PER_M2;
+                    
+                    // --- Financial Calculations (60-Week Cycle) ---
+                    
+                    let costPerKgBDT = costPerBagBDT / 50; 
+                    const totalFeedCostBDT = totalFeedFlock_kg * costPerKgBDT;
+                    const totalDOCCostBDT = numChicks * docCost;
+                    const totalNonFeedCostPerBirdTotal = numChicks * nonFeedCostPerBird;
+                    const totalCostBDT = totalFeedCostBDT + totalDOCCostBDT + totalNonFeedCostPerBirdTotal;
+                    
+                    // Revenue based on Eggs per Hen Housed (EHH)
+                    const totalEggsProduced = numChicks * eggsPerHenHoused; // Based on Hen Housed, so use initial chick count
+                    const totalDozensProduced = totalEggsProduced / 12;
+                    const totalRevenueBDT = totalDozensProduced * salePricePerDozen;
+                    
+                    const netProfitLossBDT = totalRevenueBDT - totalCostBDT;
+
+                    // Break-Even Price per Dozen
+                    const breakEvenPricePerDozen = totalCostBDT / totalDozensProduced;
+                    
+                    // Break-Even Feed Cost per Egg (FCR equivalent)
+                    const feedCostPerEggBDT = (totalFeedCostBDT / totalEggsProduced); // BDT/Egg
+                    
+                    // Note: breakEvenFeedPricePerKg calc removed as it's not used in Sonali HTML yet.
+
+                    let htmlContent = generateSonaliHTML(
+                        startDate, totalFeedFlock_tons, numChicks, targetWeightGrams, survivalRate, mortalityRateInput, 
+                        includeCosts, totalRevenueBDT, totalCostBDT, netProfitLossBDT, breakEvenPricePerDozen, 
+                        totalDozensProduced, // <-- New argument added here
+                        docCost, nonFeedCostPerBird, eggsPerHenHoused, salePricePerDozen, 
+                        totalEggsProduced, requiredFinalAreaM2, totalFeedCostBDT, feedCostPerEggBDT
+                    );
+                    
+                    document.getElementById('results-container').innerHTML = htmlContent;
+                    toggleLoading(false, 'Generate Sonali Plan');
+                }, 800);
+            }
+
+
+            function generateSonaliHTML(
+                startDate, totalFeedFlock_tons, numChicks, targetWeightGrams, survivalRate, mortalityRate, 
+                includeCosts, totalRevenueBDT, totalCostBDT, netProfitLossBDT, breakEvenPricePerDozen, 
+                totalDozensProduced, 
+                docCost, nonFeedCostPerBird, eggsPerHenHoused, salePricePerDozen, totalEggsProduced, 
+                requiredFinalAreaM2, totalFeedCostBDT, feedCostPerEggBDT
+            ) {
+                let htmlContent = '';
+                let currentDay = 0;
+                
+                const survivalRatePercentage = (survivalRate) * 100;
+                
+                // Determine Profit/Loss color
+                let profitClass = netProfitLossBDT >= 0 ? 'text-green-600' : 'text-red-600';
+                
+                // 1. Summary Card (Amber Themed)
+                htmlContent += `<div class="bg-amber-100 p-6 rounded-xl mb-8 card-shadow border-2 border-amber-500 print:break-inside-avoid">
+                    <h2 class="text-2xl font-bold text-amber-800 mb-4 flex items-center">
+                        <svg class="w-6 h-6 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.144 1.328l.195-.084A1 1 0 004 18h12a1 1 0 00.949-.691l.195.084a1 1 0 001.144-1.328l-7-14zM10 4.143L16 16H4L10 4.143zM10 12a1 1 0 100-2 1 1 0 000 2zM10 16a1 1 0 100-2 1 1 0 000 2z"/></svg>
+                        Sonali Flock Summary (Target 60 Weeks Cycle)
+                    </h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 text-center">
+                    <div class="p-3 bg-white rounded-lg border border-amber-200"><p class="text-sm font-medium text-gray-500">Flock Size</p><p class="text-2xl font-extrabold text-amber-600">${numChicks.toLocaleString()} Birds</p></div>
+                    <div class="p-3 bg-white rounded-lg border border-amber-200"><p class="text-sm font-medium text-gray-500">Total Feed Estimate (60 Wks)</p><p class="text-2xl font-extrabold text-amber-600">${totalFeedFlock_tons.toFixed(2)} Metric Tons</p><p class="text-xs text-gray-400">(${SONALI_KPIs.feedConsumption60Wk_kg.toFixed(1)} kg/hen)</p></div>
+                    <div class="p-3 bg-white rounded-lg border border-amber-200"><p class="text-sm font-medium text-gray-500">Target Pullet Weight @ 10 Wks</p><p class="text-2xl font-extrabold text-amber-600">${(targetWeightGrams / 1000).toFixed(2)} kg</p><p class="text-xs text-gray-400">Survival Rate: ${survivalRatePercentage.toFixed(1)}%</p></div>
+                    <div class="p-3 bg-white rounded-lg border border-amber-200"><p class="text-sm font-medium text-gray-500">Target Eggs Per Hen Housed</p><p class="text-2xl font-extrabold text-amber-600">${eggsPerHenHoused.toLocaleString()} Eggs</p><p class="text-xs text-gray-400">Total Production: ${(totalEggsProduced / 1000).toFixed(1)} Thousand Eggs</p></div>
+                    </div>
+                    
+                    <h3 class="text-xl font-semibold text-amber-700 mt-6 mb-2 border-t pt-4">House Area Requirements</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 text-center">
+                        <div class="p-3 bg-white rounded-lg border border-amber-200 sm:col-span-4">
+                            <p class="text-sm font-medium text-amber-700">Minimum Final Lay House Area (Caged/Floor - 60 Weeks)</p>
+                            <p class="text-2xl font-extrabold text-amber-800">${requiredFinalAreaM2.toFixed(1)} $\text{m}^2$</p>
+                            <p class="text-xs text-gray-400">(Based on max 25 kg/m² density. Adjust for semi-intensive systems.)</p>
+                        </div>
+                    </div>
+                </div>`;
+                
+                // 2. P&L and Break-Even Card
+                if (includeCosts) {
+                    htmlContent += `<div class="bg-blue-100 p-6 rounded-xl mb-8 card-shadow border-2 border-blue-500 print:break-inside-avoid"><h2 class="text-2xl font-bold text-blue-800 mb-4 flex items-center"><svg class="w-6 h-6 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10.828 2.219a.5.5 0 00-.656 0L4.35 6.94a.5.5 0 00.328.883h10.643a.5.5 0 00.328-.883l-5.822-4.721zM10 18a8 8 0 100-16 8 8 0 000 16zM7 11a1 1 0 100 2h6a1 1 0 100-2H7z"/></svg>Financial Analysis (BDT ৳) - 60 Week Cycle</h2><h3 class="text-xl font-semibold text-blue-700 mb-4 border-b pb-2">Profit & Loss Summary</h3><div class="grid grid-cols-1 md:grid-cols-3 gap-6"><div class="p-4 bg-white rounded-lg border border-blue-200"><p class="text-sm font-medium text-gray-500">Total Estimated Revenue</p><p class="text-2xl font-extrabold text-blue-600">৳ ${totalRevenueBDT.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p><p class="text-xs text-gray-500">(${(totalDozensProduced).toLocaleString(undefined, { maximumFractionDigits: 0 })} Dozens @ ৳ ${salePricePerDozen.toFixed(2)}/dozen)</p></div><div class="p-4 bg-white rounded-lg border border-blue-200"><p class="text-sm font-medium text-gray-500">Total Estimated Cost</p><p class="text-2xl font-extrabold text-red-600">৳ ${totalCostBDT.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p><p class="text-xs text-gray-500">(${numChicks.toLocaleString()} birds for 60 weeks)</p></div><div class="p-4 rounded-lg border ${netProfitLossBDT >= 0 ? 'bg-green-200 border-green-400' : 'bg-red-200 border-red-400'}"><p class="text-sm font-medium ${netProfitLossBDT >= 0 ? 'text-green-800' : 'text-red-800'}">Net Profit / Loss</p><p class="text-2xl font-extrabold ${netProfitLossBDT >= 0 ? 'text-green-800' : 'text-red-800'}">৳ ${netProfitLossBDT.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p><p class="text-xs text-gray-700">${netProfitLossBDT >= 0 ? 'Projected Profit' : 'Projected Loss'}</p></div></div><h3 class="text-xl font-semibold text-blue-700 mb-4 border-b pt-6 pb-2 mt-6">Cost & Break-Even Analysis</h3><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div class="p-3 bg-white rounded border border-blue-200"><p class="text-sm font-medium text-gray-500">Break-Even Sale Price</p><p class="text-lg font-bold text-blue-700">৳ ${breakEvenPricePerDozen.toFixed(2)} / Dozen</p><p class="text-xs text-gray-400">Needed to cover all costs.</p></div><div class="p-3 bg-white rounded border border-blue-200"><p class="text-sm font-medium text-gray-500">Feed Cost per Egg</p><p class="text-lg font-bold text-blue-700">৳ ${feedCostPerEggBDT.toFixed(2)} / Egg</p><p class="text-xs text-gray-400">A key performance metric.</p></div><div class="md:col-span-2 mt-4"><h4 class="text-md font-semibold text-blue-600 mb-2">Cost Breakdown per Chick Housed (Total: ৳ ${(totalCostBDT / numChicks).toFixed(2)} / 60 Wk)</h4><ul class="text-sm text-gray-600 grid grid-cols-1 sm:grid-cols-3"><li><span class="font-bold text-amber-600">Feed Cost:</span> ৳ ${(totalFeedCostBDT / numChicks).toFixed(2)}</li><li><span class="font-bold text-amber-600">DOC Cost:</span> ৳ ${docCost.toFixed(2)}</li><li><span class="font-bold text-amber-600">Other Costs:</span> ৳ ${nonFeedCostPerBird.toFixed(2)}</li></ul></div></div></div>`;
+                }
+
+                // 3. Print Button
+                htmlContent += `<div class="text-center mb-8" id="download-btn-wrapper"><button onclick="printReport()" class="px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition duration-200 shadow-lg hover:shadow-xl flex items-center justify-center mx-auto"><svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2z"></path></svg>Print / Save as PDF Report</button></div>`;
+
+                // 4. Weekly Schedule (Sonali 10-Week Rearing/Meat Phase)
+                SONALI_SCHEDULE_WEEKS.forEach(weekData => {
+                    const weekStartDay = currentDay + 1;
+                    currentDay = weekData.daysOffset; 
+                    const weekStartDate = addDays(startDate, weekStartDay - 1);
+                    const weekEndDate = addDays(startDate, currentDay - 1);
+                    const feedConsumption_kg = (weekData.avgDailyFeedPerBird_g / 1000) * 7 * numChicks; 
+                    const cumFeedConsumption_kg = weekData.cumFeedPerBird_kg * numChicks;
+
+                    // Generate task list HTML
+                    const tasksHTML = weekData.tasks.map(task => {
+                        const taskDate = addDays(startDate, task.day - 1);
+                        let icon = '';
+                        let color = '';
+                        if (task.type === 'Vaccination') {
+                            icon = `<svg class="w-5 h-5 mr-2 text-red-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M5.5 8a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zm-.5-2a.5.5 0 1 0 0 1 .5.5 0 0 0 0-1zm.5 4a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zM17 1H3a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V3a2 2 0 00-2-2zM3 17V3h14v14H3zm4-12h7a.5.5 0 010 1H7a.5.5 0 010-1zm0 3h7a.5.5 0 010 1H7a.5.5 0 010-1zm0 3h7a.5.5 0 010 1H7a.5.5 0 010-1z"/></svg>`;
+                            color = 'text-red-700 bg-red-100 border-red-400';
+                        } else if (task.type === 'Health') {
+                            icon = `<svg class="w-5 h-5 mr-2 text-blue-600" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M10 2a8 8 0 100 16 8 8 0 000-16zM9 11a1 1 0 11-2 0 1 1 0 012 0zm3 0a1 1 0 11-2 0 1 1 0 012 0zM10 14a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"></path></svg>`;
+                            color = 'text-blue-700 bg-blue-100 border-blue-400';
+                        } else {
+                            icon = `<svg class="w-5 h-5 mr-2 text-green-600" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm-3.5-7.5a.5.5 0 011 0V13h.5a.5.5 0 010 1H7.5a.5.5 0 010-1H8v-2.5a.5.5 0 01-.5-.5zM12 9a1 1 0 100-2 1 1 0 000 2zm-1 4a1 1 0 102 0 1 1 0 00-2 0z" clip-rule="evenodd"></path></svg>`;
+                            color = 'text-green-700 bg-green-100 border-green-400';
+                        }
+                        return `<div class="flex items-start mb-3 p-3 rounded-lg border ${color} transition duration-150 hover:shadow-md"><div class="flex-shrink-0 pt-1">${icon}</div><div><p class="text-sm font-bold text-gray-800">Day ${task.day} (${formatDate(taskDate)}) - ${task.type}</p><p class="text-sm text-gray-600">${task.desc}</p></div></div>`;
+                    }).join('')
+                    
+                    htmlContent += `<div class="bg-white rounded-xl mb-6 overflow-hidden card-shadow print:break-inside-avoid"><div class="bg-amber-500 p-4 text-white"><h3 class="text-xl font-bold flex items-center justify-between"><span>Week ${weekData.week}: Day ${weekData.days} (Sonali Rearing/Meat Phase)</span><span class="text-sm font-normal bg-amber-700 px-3 py-1 rounded-full">${formatDate(weekStartDate)} - ${formatDate(weekEndDate)}</span></h3></div><div class="p-5 md:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6"><div class="lg:col-span-2 grid grid-cols-1 xl:grid-cols-2 gap-6"><div><h4 class="text-lg font-semibold text-gray-700 border-b pb-2 mb-4">Key Management & Vaccination</h4>${tasksHTML}</div><div class="border-t pt-4 xl:border-t-0 xl:border-l xl:pl-6 xl:pt-0 border-gray-200"><h4 class="text-lg font-semibold text-gray-700 border-b pb-2 mb-4">Sonali Health Notes</h4><div class="space-y-3 mb-6"><div class="flex items-start"><svg class="w-4 h-4 mt-1 mr-2 text-orange-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10 2a8 8 0 100 16 8 8 0 000-16zM8 11a1 1 0 11-2 0 1 1 0 012 0zm5 0a1 1 0 11-2 0 1 1 0 012 0zm-3 4a1 1 0 100-2 1 1 0 000 2z"/></svg><p class="text-sm text-gray-600"><span class="font-medium text-orange-700">Threats:</span> ${weekData.threats.join(', ')}</p></div><div class="flex items-start"><svg class="w-4 h-4 mt-1 mr-2 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M10 2a8 8 0 100 16 8 8 0 000-16zM9 11a1 1 0 11-2 0 1 1 0 012 0zm3 0a1 1 0 11-2 0 1 1 0 012 0zM10 14a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"></path></svg><p class="text-sm text-gray-600"><span class="font-medium text-green-700">Vax/Meds:</span> ${weekData.vaxNotes}</p></div></div><div class="mt-6 pt-4 border-t border-gray-200"><h4 class="text-lg font-semibold text-gray-700 border-b pb-2 mb-4">Sonali Target Focus</h4><ul class="text-sm text-gray-600 space-y-1"><li><span class="font-bold">Uniformity:</span> > ${SONALI_KPIs.uniformity}%</li><li><span class="font-bold">Density:</span> Use floor space to promote natural activity.</li><li><span class="font-bold">Body Weight:</span> Check and adjust feed allocation weekly.</li></ul></div></div></div><div class="lg:col-span-1 border-t lg:border-t-0 lg:border-l pt-4 lg:pt-0 lg:pl-6 border-gray-200"><h4 class="text-lg font-semibold text-gray-700 border-b pb-2 mb-4">Feed & Target Performance</h4><div class="space-y-4"><div class="p-3 bg-gray-50 rounded-lg border border-gray-200"><p class="text-xs font-medium text-gray-500">Recommended Feed Type</p><p class="text-base font-semibold text-amber-600">${weekData.feedType}</p></div><div class="p-3 bg-gray-50 rounded-lg border border-gray-200"><p class="text-xs font-medium text-gray-500">Target Cumulative Feed per Bird</p><p class="text-base font-semibold text-gray-800">${weekData.cumFeedPerBird_kg.toFixed(3)} kg</p></div><div class="p-3 bg-gray-50 rounded-lg border border-gray-200"><p class="text-xs font-medium text-gray-500">Target Bird Weight (End of Week)</p><p class="text-base font-semibold text-gray-800">${weekData.targetWeight_g.toFixed(0)} grams</p></div><div class="p-3 bg-amber-50 rounded-lg border border-amber-200"><p class="text-xs font-medium text-amber-700">Flock Feed Requirement (This Week)</p><p class="text-xl font-bold text-amber-800">${(feedConsumption_kg / 1000).toFixed(2)} Metric Tons</p><p class="text-xs text-gray-400">(${feedConsumption_kg.toLocaleString(undefined, { maximumFractionDigits: 0 })} kg)</p></div><div class="p-3 bg-amber-50 rounded-lg border border-amber-200"><p class="text-xs font-medium text-amber-700">Flock Cumulative Feed Requirement</p><p class="text-xl font-bold text-amber-800">${(cumFeedConsumption_kg / 1000).toFixed(2)} Metric Tons</p><p class="text-xs text-gray-400">(${cumFeedConsumption_kg.toLocaleString(undefined, { maximumFractionDigits: 0 })} kg)</p></div></div></div></div></div>`;
+                });
+
+                // Laying Phase Summary Card
+                htmlContent += `<div class="bg-amber-50 p-6 rounded-xl mb-8 card-shadow border-2 border-amber-400 print:break-inside-avoid">
+                    <h3 class="text-2xl font-bold text-amber-800 mb-4 flex items-center"><svg class="w-6 h-6 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-6-4a2 2 0 11-4 0 2 2 0 014 0zm-2 5a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2h-2z" clip-rule="evenodd"></path></svg>Laying Phase Summary (Week 11 - 60)</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+                        <div class="p-3 bg-white rounded-lg border border-gray-200">
+                            <p class="text-sm font-medium text-gray-500">Target Peak Production</p>
+                            <p class="text-2xl font-extrabold text-amber-600">${(SONALI_KPIs.targetPeakProduction * 100).toFixed(0)}% Hen-Day</p>
+                        </div>
+                           <div class="p-3 bg-white rounded-lg border border-gray-200">
+                            <p class="text-sm font-medium text-gray-500">Target Age at 50% Lay</p>
+                            <p class="text-2xl font-extrabold text-amber-600">${SONALI_KPIs.targetAgeAt50PercentLay} Days</p>
+                        </div>
+                        <div class="p-3 bg-white rounded-lg border border-gray-200">
+                            <p class="text-sm font-medium text-gray-500">Daily Feed Intake (Avg)</p>
+                            <p class="text-2xl font-extrabold text-amber-600">~100 grams</p>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600 mt-4">The successful rearing phase (Week 1-10) dictates performance during the laying phase. Sonali breeds generally have lower peak production and shorter productive cycles than commercial layers.</p>
+                </div>`;
+
+
+                return htmlContent;
+            }
+
+            // --- UTILITY FUNCTIONS ---
+
+            function toggleLoading(isLoading, defaultText) {
+                const btn = document.getElementById(`${prefix}generateBtn`);
+                const btnText = document.getElementById(`${prefix}btnText`);
+                const btnSpinner = document.getElementById(`${prefix}btnSpinner`);
+                
+                btn.disabled = isLoading;
+                if (isLoading) {
+                    btnText.textContent = 'Calculating...';
+                    btnSpinner.classList.remove('hidden');
+                } else {
+                    btnText.textContent = defaultText;
+                    btnSpinner.classList.add('hidden');
+                }
+            }
+
+            function validateInputs(startDate) {
+                let isValid = true;
+                
+                toggleFinancialInputs();
+
+                // Generic check for common inputs
+                const numChicks = parseInt(document.getElementById(`${prefix}numChicks`).value);
+                const today = new Date();
+                today.setHours(0, 0, 0, 0); 
+
+                if (isNaN(numChicks) || numChicks <= 0) {
+                    document.getElementById(`${prefix}chicksError`).classList.remove('hidden');
+                    isValid = false;
+                } else {
+                    document.getElementById(`${prefix}chicksError`).classList.add('hidden');
+                }
+                
+                if (isNaN(startDate.getTime()) || startDate < today) {
+                    document.getElementById(`${prefix}dateError`).classList.remove('hidden');
+                    isValid = false;
+                } else {
+                    document.getElementById(`${prefix}dateError`).classList.add('hidden');
+                }
+
+                // Sonali specific validation (Target weight at 10 weeks)
+                const targetWeightGrams = parseFloat(document.getElementById(`${prefix}targetWeightGrams`).value);
+                if (isNaN(targetWeightGrams) || targetWeightGrams < 900) {
+                    document.getElementById(`${prefix}weightError`).classList.remove('hidden');
+                    isValid = false;
+                } else {
+                    document.getElementById(`${prefix}weightError`).classList.add('hidden');
+                }
+                
+                // Financial Validation (only if checked)
+                if (document.getElementById(`${prefix}includeCosts`).checked) {
+                    const financeFields = {
+                        's_salePricePerDozen': 's_salePriceError', 's_docCost': 's_docCostError', 's_nonFeedCostPerBird': 's_nonFeedCostError', 
+                        's_costPerBagBDT': 's_costPerBagError', 's_mortalityRate': 's_mortalityError', 's_eggsPerHenHoused': 's_ehhError'
+                    };
+
+                    for (const [inputId, errorId] of Object.entries(financeFields)) {
+                        const inputElement = document.getElementById(inputId);
+                        const errorElement = document.getElementById(errorId);
+                        
+                        const isInvalid = isNaN(parseFloat(inputElement.value)) || (parseFloat(inputElement.value) < 0) || 
+                                             (!inputId.includes('nonFeedCostPerBird') && parseFloat(inputElement.value) <= 0);
+
+                        if (inputElement && isInvalid) {
+                            errorElement.classList.remove('hidden');
+                            isValid = false;
+                        } else if (inputElement) {
+                            errorElement.classList.add('hidden');
+                        }
+                    }
+                }
+                return isValid;
+            }
+
+            // Utility function to add days to a Date object.
+            function addDays(date, days) {
+                const result = new Date(date);
+                result.setDate(result.getDate() + days);
+                return result;
+            }
+
+            // Utility function to format date nicely.
+            function formatDate(date) {
+                return date.toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                });
+            }
+        })();
+    </script>
+
+</body>
+</html>
